@@ -348,7 +348,7 @@ public class HUD : MonoBehaviour
         GUILayout.FlexibleSpace();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Retry  (R)", button, GUILayout.Height(70f))) gm.StartMission();
-        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(70f))) gm.GoToMenu();
+        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(70f))) gm.BackToLevel();
         if (GUILayout.Button(showStats ? "Back" : "Stats", button, GUILayout.Height(70f))) showStats = !showStats;
         if (GUILayout.Button("Open data  (O)", button, GUILayout.Height(70f))) gm.OpenDataFolder();
         GUILayout.EndHorizontal();
