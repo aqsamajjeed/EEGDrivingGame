@@ -177,7 +177,7 @@ public class TownHUD : MonoBehaviour
         GUILayout.Space(8f);
         GUILayout.Label(
             $"Parcels {gm.parcelsToDeliver}   |   Time {gm.timeLimit:0} s   |   List shown {gm.addressListSeconds:0} s\n" +
-            $"Addresses: {(gm.showAllAddresses ? "all shown" : "one at a time")}   |   Arrow: {(gm.navigationArrow ? "on" : "off")}\n" +
+            $"Addresses: {(gm.showAllAddresses ? "all shown" : "one at a time")}\n" +
             $"Fragility {gm.parcelFragility:0.0}   |   Order changes every {(gm.orderChangeInterval > 0f ? gm.orderChangeInterval.ToString("0") + " s" : "never")}   |   Traffic {gm.trafficCount}", textSmall);
 
         GUILayout.Space(26f);
@@ -413,7 +413,7 @@ public class TownHUD : MonoBehaviour
             GUILayout.Label(
                 $"Difficulty:  {(gm.difficulty == 0 ? "Easy" : gm.difficulty == 1 ? "Medium" : "Hard")}\n" +
                 $"Fragility:  {gm.parcelFragility:0.0}     Order changes:  {(gm.orderChangeInterval > 0f ? "every " + gm.orderChangeInterval.ToString("0") + " s" : "off")}\n" +
-                $"Addresses shown at once:  {(gm.showAllAddresses ? "all" : "one")}     Navigation arrow:  {(gm.navigationArrow ? "on" : "off")}", textSmall);
+                $"Addresses shown at once:  {(gm.showAllAddresses ? "all" : "one")}", textSmall);
             if (gm.Telemetry != null && gm.Telemetry.HasSession)
                 GUILayout.Label("Session: " + gm.Telemetry.SessionId, textSmall);
         }

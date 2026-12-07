@@ -21,12 +21,11 @@ public class TownMissionManager : MonoBehaviour
     public float timeLimit = 150f;
     public float addressListSeconds = 8f;
     public bool showAllAddresses;
-    public bool navigationArrow;
     public float parcelFragility = 1f;
     public float maxDamage = 100f;
     public float parcelDropThreshold = 30f;
     public float orderChangeInterval = 35f;
-    public int trafficCount = 2;
+    public int trafficCount = 7;
     [Tooltip("0 = new random delivery addresses every run; any other value repeats the same route")]
     public int seed = 0;
     public int RouteSeed { get; private set; }
@@ -63,7 +62,6 @@ public class TownMissionManager : MonoBehaviour
 
     public TownCarController Player { get; set; }
     public TownTelemetryLogger Telemetry { get; set; }
-    public Transform Arrow { get; set; }
     public List<Transform> TargetMarkers { get; set; } = new List<Transform>();
     public TownMinimapCamera Minimap { get; set; }
     public List<TownAddress> Addresses { get; set; } = new List<TownAddress>();
@@ -92,12 +90,11 @@ public class TownMissionManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    public void Initialize(TownCarController player, TownTelemetryLogger telemetry, Transform arrow,
+    public void Initialize(TownCarController player, TownTelemetryLogger telemetry,
         List<TownAddress> addresses, List<Vector4> roadLines, Vector3 start, float heading)
     {
         Player = player;
         Telemetry = telemetry;
-        Arrow = arrow;
         Addresses = addresses;
         RoadLines = roadLines;
         StartPosition = start;
@@ -113,10 +110,9 @@ public class TownMissionManager : MonoBehaviour
             timeLimit = 180f;
             addressListSeconds = 12f;
             showAllAddresses = true;
-            navigationArrow = true;
             parcelFragility = 0.6f;
             orderChangeInterval = 0f;
-            trafficCount = 0;
+            trafficCount = 3;
         }
         else if (difficulty == 1)
         {
@@ -124,10 +120,9 @@ public class TownMissionManager : MonoBehaviour
             timeLimit = 150f;
             addressListSeconds = 8f;
             showAllAddresses = false;
-            navigationArrow = false;
             parcelFragility = 1f;
             orderChangeInterval = 40f;
-            trafficCount = 2;
+            trafficCount = 7;
         }
         else
         {
@@ -135,10 +130,9 @@ public class TownMissionManager : MonoBehaviour
             timeLimit = 150f;
             addressListSeconds = 5f;
             showAllAddresses = false;
-            navigationArrow = false;
             parcelFragility = 1.5f;
             orderChangeInterval = 25f;
-            trafficCount = 5;
+            trafficCount = 12;
         }
         UpdateTrafficVisibility();
     }
@@ -219,7 +213,6 @@ public class TownMissionManager : MonoBehaviour
                 else if (InputHelper.Pressed(GameKey.O)) Telemetry?.OpenDataFolder();
                 break;
         }
-        UpdateArrow();
         UpdateTargetMarkers();
     }
 
@@ -289,9 +282,9 @@ public class TownMissionManager : MonoBehaviour
             foreach (var car in Traffic)
             {
                 if (car == null || !car.gameObject.activeSelf) continue;
-                float dx = car.transform.position.x - Player.Position.x;
-                float dz = car.transform.position.z - Player.Position.z;
-                if (dx * dx + dz * dz > 7.3f) continue;
+                // Box check in the van's own frame, so passing a van in the other lane is not a hit.
+                Vector3 local = car.transform.InverseTransformPoint(Player.Position);
+                if (Mathf.Abs(local.x) > 1.7f || Mathf.Abs(local.z) > 3.5f) continue;
                 Player.ReportImpact(Mathf.Abs(Player.SpeedMs), "traffic_collision");
                 Telemetry?.LogEvent("parcel_damage", "traffic_collision",
                     "damage=" + TownTelemetryLogger.Fmt(DamageValue, 1) +
@@ -402,20 +395,6 @@ public class TownMissionManager : MonoBehaviour
         ToastTime = Time.time;
     }
 
-    void UpdateArrow()
-    {
-        if (Arrow == null) return;
-        bool active = navigationArrow && Phase == TownPhase.Playing && routeIndex < route.Count && Player != null;
-        Arrow.gameObject.SetActive(active);
-        if (!active) return;
-        Vector3 dir = route[routeIndex].Point - Player.Position;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.01f) return;
-        Vector3 forward = dir.normalized;
-        Arrow.position = Player.Position + Vector3.up * 3f; // floats above the roof instead of sticking out of the car
-        Arrow.rotation = Quaternion.LookRotation(forward, Vector3.up);
-    }
-
     void UpdateTargetMarkers()
     {
         bool show = Phase == TownPhase.Countdown || Phase == TownPhase.Playing;
@@ -423,18 +402,17 @@ public class TownMissionManager : MonoBehaviour
         {
             Transform marker = TargetMarkers[i];
             if (marker == null) continue;
-            bool active = show && i >= Delivered && i < route.Count;
+            // Only the current goal is shown; when the order changes, the old circle disappears.
+            bool active = show && i == routeIndex && i < route.Count;
             marker.gameObject.SetActive(active);
             if (!active) continue;
 
             TownAddress address = route[i];
             marker.position = address.Point + Vector3.up * 0.06f;
-            bool current = i == routeIndex;
-            float pulse = current ? 1f + 0.10f * Mathf.Sin(Time.time * 4f) : 0.72f;
-            marker.localScale = new Vector3(pulse, current ? 1f : 0.55f, pulse);
+            float pulse = 1f + 0.10f * Mathf.Sin(Time.time * 4f);
+            marker.localScale = new Vector3(pulse, 1f, pulse);
 
-            Color color = current ? address.Color : new Color(
-                address.Color.r * 0.55f, address.Color.g * 0.55f, address.Color.b * 0.55f);
+            Color color = address.Color;
             foreach (var renderer in marker.GetComponentsInChildren<Renderer>())
             {
                 Material material = renderer.material;
@@ -459,7 +437,6 @@ public class TownMissionManager : MonoBehaviour
         OutcomeMessages.Clear();
         OutcomeMessages.AddRange(messages);
         Player.ControlsEnabled = false;
-        if (Arrow != null) Arrow.gameObject.SetActive(false);
         HideTargetMarkers();
         Telemetry?.LogEvent("mission_end", success ? "success" : "fail", "outcome=" + code);
     }
@@ -487,7 +464,6 @@ public class TownMissionManager : MonoBehaviour
             Player.ControlsEnabled = false;
             Player.ResetCar(StartPosition, StartHeading);
         }
-        if (Arrow != null) Arrow.gameObject.SetActive(false);
         HideTargetMarkers();
         UpdateTrafficVisibility();
     }
