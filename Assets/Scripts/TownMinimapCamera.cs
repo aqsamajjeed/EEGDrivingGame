@@ -15,7 +15,7 @@ public class TownMinimapCamera : MonoBehaviour
     public float zoomStep = 20f;
     public float minZoom = 55f;
     public float maxZoom = 320f;
-    public bool northUp = true;
+    public bool northUp = false; // map turns with the car by default; V toggles
     public bool fullMap;
 
     Camera cam;

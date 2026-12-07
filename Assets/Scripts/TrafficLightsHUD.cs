@@ -397,7 +397,7 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.FlexibleSpace();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Retry  (R)", button, GUILayout.Height(68f))) gm.StartMission();
-        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(68f))) gm.GoToMenu();
+        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(68f))) gm.BackToLevel();
         if (GUILayout.Button(showStats ? "Hide stats" : "Stats", button, GUILayout.Height(68f))) showStats = !showStats;
         if (GUILayout.Button("Open data  (O)", button, GUILayout.Height(68f)) && gm.Telemetry != null) gm.Telemetry.OpenDataFolder();
         GUILayout.EndHorizontal();

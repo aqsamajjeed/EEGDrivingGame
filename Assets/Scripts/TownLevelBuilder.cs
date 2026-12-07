@@ -412,12 +412,13 @@ public class TownLevelBuilder : MonoBehaviour
     {
         var root = new GameObject("NavArrow");
         Color arrowColor = new Color(1f, 0.72f, 0.12f);
-        Prim(PrimitiveType.Cylinder, root.transform, "Shaft", new Vector3(0f, 0f, 0.6f),
-            new Vector3(0.2f, 1.2f, 0.2f), arrowColor, new Vector3(90f, 0f, 0f));
-        Prim(PrimitiveType.Cube, root.transform, "HeadLeft", new Vector3(-0.22f, 0f, 1.32f),
-            new Vector3(0.14f, 0.14f, 0.9f), arrowColor, new Vector3(0f, -35f, 0f));
-        Prim(PrimitiveType.Cube, root.transform, "HeadRight", new Vector3(0.22f, 0f, 1.32f),
-            new Vector3(0.14f, 0.14f, 0.9f), arrowColor, new Vector3(0f, 35f, 0f));
+        // Shaft from z=-0.6 to 0.6; the two head bars meet at the tip (z=1) and angle back like a chevron.
+        Prim(PrimitiveType.Cylinder, root.transform, "Shaft", new Vector3(0f, 0f, 0f),
+            new Vector3(0.2f, 0.6f, 0.2f), arrowColor, new Vector3(90f, 0f, 0f));
+        Prim(PrimitiveType.Cube, root.transform, "HeadLeft", new Vector3(-0.26f, 0f, 0.69f),
+            new Vector3(0.18f, 0.18f, 0.8f), arrowColor, new Vector3(0f, 40f, 0f));
+        Prim(PrimitiveType.Cube, root.transform, "HeadRight", new Vector3(0.26f, 0f, 0.69f),
+            new Vector3(0.18f, 0.18f, 0.8f), arrowColor, new Vector3(0f, -40f, 0f));
         root.SetActive(false);
         return root.transform;
     }

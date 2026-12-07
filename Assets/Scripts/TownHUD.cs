@@ -303,6 +303,8 @@ public class TownHUD : MonoBehaviour
 
         mapLabelStyle.fontSize = mini.fullMap ? 20 : 15;
         GUI.color = new Color(0.88f, 0.92f, 0.97f, 0.95f);
+        // Street names are laid out as rows for a north-up map, so they only make sense in that mode.
+        if (mini.northUp || mini.fullMap)
         foreach (var label in gm.MapLabels)
         {
             Vector2 p = toLocal(new Vector3(gm.Player.Position.x, 0f, label.Position.y));
@@ -419,7 +421,7 @@ public class TownHUD : MonoBehaviour
         GUILayout.FlexibleSpace();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Retry  (R)", button, GUILayout.Height(70f))) gm.StartMission();
-        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(70f))) gm.GoToMenu();
+        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(70f))) gm.BackToLevel();
         if (GUILayout.Button(showStats ? "Back" : "Stats", button, GUILayout.Height(70f))) showStats = !showStats;
         if (GUILayout.Button("Open data  (O)", button, GUILayout.Height(70f))) gm.Telemetry?.OpenDataFolder();
         GUILayout.EndHorizontal();

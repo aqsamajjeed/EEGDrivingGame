@@ -224,6 +224,13 @@ public class TrafficLightsMissionManager : MonoBehaviour
             ";time_limit=" + F(Settings.TimeLimit, 1) + ";route_seed=" + routeSeed);
     }
 
+    // Back to this level's difficulty screen (used after a run ends).
+    public void BackToLevel()
+    {
+        GoToMenu();
+        showLevelDetail = true;
+    }
+
     public void GoToMenu()
     {
         CurrentPhase = Phase.Menu;
@@ -256,7 +263,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
         switch (CurrentPhase)
         {
             case Phase.Welcome:
-                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; GoToMenu(); showLevelDetail = true; break; }
+                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; BackToLevel(); break; }
                 if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
                 break;
             case Phase.Menu:
@@ -279,7 +286,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                 break;
             case Phase.Finished:
                 if (InputHelper.Pressed(GameKey.R)) StartMission();
-                else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) GoToMenu();
+                else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) BackToLevel();
                 else if (InputHelper.Pressed(GameKey.O) && Telemetry != null) Telemetry.OpenDataFolder();
                 break;
         }

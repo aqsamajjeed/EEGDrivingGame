@@ -112,7 +112,7 @@ public class GameManager : MonoBehaviour
         switch (Phase)
         {
             case GamePhase.Welcome:
-                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; GoToMenu(); showLevelDetail = true; break; }
+                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; BackToLevel(); break; }
                 if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
                 break;
 
@@ -134,7 +134,7 @@ public class GameManager : MonoBehaviour
 
             case GamePhase.Finished:
                 if (InputHelper.Pressed(GameKey.R)) StartMission();
-                else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) GoToMenu();
+                else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) BackToLevel();
                 else if (InputHelper.Pressed(GameKey.O)) OpenDataFolder();
                 break;
         }
@@ -271,6 +271,13 @@ public class GameManager : MonoBehaviour
     {
         EndMission(false, "aborted", new List<string> { "Mission aborted." });
         GoToMenu();
+    }
+
+    // Back to this level's difficulty screen (used after a run ends).
+    public void BackToLevel()
+    {
+        GoToMenu();
+        showLevelDetail = true;
     }
 
     public void GoToMenu()

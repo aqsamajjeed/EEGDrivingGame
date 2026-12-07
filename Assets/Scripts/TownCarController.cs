@@ -92,7 +92,8 @@ public class TownCarController : MonoBehaviour
         SpeedMs = Mathf.Clamp(SpeedMs, -maxReverse, maxSpeed);
 
         float speedAbs = Mathf.Abs(SpeedMs);
-        float yawRateDeg = steer * maxSteerAngle * Mathf.Clamp01(speedAbs / 5f);
+        // Signed by speed so that in reverse, holding left swings the car back to the left, like a real car.
+        float yawRateDeg = steer * maxSteerAngle * Mathf.Clamp(SpeedMs / 5f, -1f, 1f);
         float lateralAcceleration = Mathf.Abs(yawRateDeg * Mathf.Deg2Rad) * speedAbs;
         float longitudinalAcceleration = (SpeedMs - startSpeed) / Mathf.Max(0.0001f, dt);
 

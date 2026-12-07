@@ -27,7 +27,9 @@ public class TownMissionManager : MonoBehaviour
     public float parcelDropThreshold = 30f;
     public float orderChangeInterval = 35f;
     public int trafficCount = 2;
-    public int seed = 7;
+    [Tooltip("0 = new random delivery addresses every run; any other value repeats the same route")]
+    public int seed = 0;
+    public int RouteSeed { get; private set; }
     public float deliveryRadius = 4f;
     public float deliverySpeedLimitKmh = 8f;
 
@@ -149,7 +151,8 @@ public class TownMissionManager : MonoBehaviour
 
     public void StartMission()
     {
-        rng = new System.Random(seed);
+        RouteSeed = seed != 0 ? seed : System.Environment.TickCount;
+        rng = new System.Random(RouteSeed);
         BuildRoute();
 
         ParcelStates.Clear();
@@ -192,7 +195,7 @@ public class TownMissionManager : MonoBehaviour
         switch (Phase)
         {
             case TownPhase.Welcome:
-                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; GoToMenu(); showLevelDetail = true; break; }
+                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; BackToLevel(); break; }
                 if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
                 break;
             case TownPhase.Menu:
@@ -204,7 +207,7 @@ public class TownMissionManager : MonoBehaviour
                 {
                     Phase = TownPhase.Playing;
                     Player.ControlsEnabled = true;
-                    Telemetry?.LogEvent("mission_start", "", "parcels=" + route.Count);
+                    Telemetry?.LogEvent("mission_start", "", "parcels=" + route.Count + ";route_seed=" + RouteSeed);
                 }
                 break;
             case TownPhase.Playing:
@@ -212,7 +215,7 @@ public class TownMissionManager : MonoBehaviour
                 break;
             case TownPhase.Finished:
                 if (InputHelper.Pressed(GameKey.R)) StartMission();
-                else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) GoToMenu();
+                else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) BackToLevel();
                 else if (InputHelper.Pressed(GameKey.O)) Telemetry?.OpenDataFolder();
                 break;
         }
@@ -409,7 +412,7 @@ public class TownMissionManager : MonoBehaviour
         dir.y = 0f;
         if (dir.sqrMagnitude < 0.01f) return;
         Vector3 forward = dir.normalized;
-        Arrow.position = Player.Position + Vector3.up * 1.6f + forward * 1.4f;
+        Arrow.position = Player.Position + Vector3.up * 3f; // floats above the roof instead of sticking out of the car
         Arrow.rotation = Quaternion.LookRotation(forward, Vector3.up);
     }
 
@@ -465,6 +468,13 @@ public class TownMissionManager : MonoBehaviour
     {
         EndMission(false, "aborted", new List<string> { "Mission aborted." });
         GoToMenu();
+    }
+
+    // Back to this level's difficulty screen (used after a run ends).
+    public void BackToLevel()
+    {
+        GoToMenu();
+        showLevelDetail = true;
     }
 
     public void GoToMenu()
