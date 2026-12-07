@@ -41,7 +41,6 @@ public class TownLevelBuilder : MonoBehaviour
         TownCarController car = BuildCar(start);
         SetupCamera(car.transform);
         TownMinimapCamera minimap = BuildMinimap(car.transform);
-        Transform arrow = BuildArrow();
         List<Transform> targetMarkers = BuildTargetMarkers();
         List<TownTrafficCar> traffic = BuildTraffic();
 
@@ -49,7 +48,7 @@ public class TownLevelBuilder : MonoBehaviour
         var telemetry = systems.AddComponent<TownTelemetryLogger>();
         var manager = systems.AddComponent<TownMissionManager>();
         systems.AddComponent<TownHUD>();
-        manager.Initialize(car, telemetry, arrow, addresses, roadLines, start, 0f);
+        manager.Initialize(car, telemetry, addresses, roadLines, start, 0f);
         manager.Traffic = traffic;
         manager.TargetMarkers = targetMarkers;
         manager.Minimap = minimap;
@@ -335,24 +334,35 @@ public class TownLevelBuilder : MonoBehaviour
     List<TownTrafficCar> BuildTraffic()
     {
         var list = new List<TownTrafficCar>();
-        var waypoints = new[]
-        {
-            new Vector3(coords[1], 0.5f, coords[1]),
-            new Vector3(coords[3], 0.5f, coords[1]),
-            new Vector3(coords[3], 0.5f, coords[3]),
-            new Vector3(coords[1], 0.5f, coords[3])
-        };
+        int last = gridCount - 1, mid = gridCount / 2;
+        // Rectangular loops (x0, z0, x1, z1 as road indices) covering the whole town.
+        int[,] loops = { { 1, 1, 3, 3 }, { 0, 0, last, last }, { 0, 0, mid, mid }, { mid, mid, last, last }, { mid, 0, last, mid }, { 0, mid, mid, last } };
+        float lane = roadWidth * 0.25f; // centre of the right-hand lane
         Color[] bodies =
         {
             new Color(0.86f, 0.28f, 0.24f), new Color(0.24f, 0.44f, 0.82f),
             new Color(0.92f, 0.72f, 0.20f), new Color(0.36f, 0.70f, 0.42f),
-            new Color(0.62f, 0.36f, 0.78f)
+            new Color(0.62f, 0.36f, 0.78f), new Color(0.95f, 0.95f, 0.95f)
         };
-        for (int i = 0; i < bodies.Length; i++)
+        const int carCount = 12; // Hard uses all of them; Easy/Medium show fewer (TownMissionManager.trafficCount)
+        for (int i = 0; i < carCount; i++)
         {
+            int l = i % loops.GetLength(0);
+            bool clockwise = (i / loops.GetLength(0)) % 2 == 1;
+            // Counter-clockwise loops keep right by driving on the outside, clockwise loops on the inside.
+            float o = clockwise ? lane : -lane;
+            float x0 = coords[loops[l, 0]] + o, z0 = coords[loops[l, 1]] + o;
+            float x1 = coords[loops[l, 2]] - o, z1 = coords[loops[l, 3]] - o;
+            var waypoints = new[]
+            {
+                new Vector3(x0, 0.5f, z0), new Vector3(x1, 0.5f, z0),
+                new Vector3(x1, 0.5f, z1), new Vector3(x0, 0.5f, z1)
+            };
+            if (clockwise) System.Array.Reverse(waypoints);
+
             var go = new GameObject("TrafficVan");
             Prim(PrimitiveType.Cube, go.transform, "Body", new Vector3(0f, 0.65f, 0f),
-                new Vector3(1.7f, 0.8f, 3.5f), bodies[i]);
+                new Vector3(1.7f, 0.8f, 3.5f), bodies[i % bodies.Length]);
             Prim(PrimitiveType.Cube, go.transform, "Cabin", new Vector3(0f, 1.25f, -0.3f),
                 new Vector3(1.5f, 0.55f, 1.9f), new Color(0.22f, 0.27f, 0.34f));
             foreach (float sx in new[] { -1f, 1f })
@@ -362,7 +372,7 @@ public class TownLevelBuilder : MonoBehaviour
                         new Vector3(0.7f, 0.14f, 0.7f), new Color(0.08f, 0.08f, 0.09f), new Vector3(0f, 0f, 90f));
             }
             var car = go.AddComponent<TownTrafficCar>();
-            car.Configure(waypoints, 7f + i * 0.7f, i * 29f);
+            car.Configure(waypoints, 6.5f + (i % 4) * 0.8f, i * 37f);
             list.Add(car);
         }
         return list;
@@ -406,20 +416,5 @@ public class TownLevelBuilder : MonoBehaviour
             markers.Add(root.transform);
         }
         return markers;
-    }
-
-    Transform BuildArrow()
-    {
-        var root = new GameObject("NavArrow");
-        Color arrowColor = new Color(1f, 0.72f, 0.12f);
-        // Shaft from z=-0.6 to 0.6; the two head bars meet at the tip (z=1) and angle back like a chevron.
-        Prim(PrimitiveType.Cylinder, root.transform, "Shaft", new Vector3(0f, 0f, 0f),
-            new Vector3(0.2f, 0.6f, 0.2f), arrowColor, new Vector3(90f, 0f, 0f));
-        Prim(PrimitiveType.Cube, root.transform, "HeadLeft", new Vector3(-0.26f, 0f, 0.69f),
-            new Vector3(0.18f, 0.18f, 0.8f), arrowColor, new Vector3(0f, 40f, 0f));
-        Prim(PrimitiveType.Cube, root.transform, "HeadRight", new Vector3(0.26f, 0f, 0.69f),
-            new Vector3(0.18f, 0.18f, 0.8f), arrowColor, new Vector3(0f, -40f, 0f));
-        root.SetActive(false);
-        return root.transform;
     }
 }
