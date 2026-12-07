@@ -106,22 +106,7 @@ public class TrafficLightsHUD : MonoBehaviour
         DrawLevelSelect(gm, W);
     }
 
-    void DrawWelcome(TrafficLightsMissionManager gm, float W)
-    {
-        float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Box(r, PanelCol);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
-        GUILayout.Label("WELCOME", title, GUILayout.Height(72f));
-        GUILayout.Space(50f);
-        GUILayout.Label("EEG DRIVING GAME", bigCenter);
-        GUILayout.Space(16f);
-        GUILayout.Label("Highway Overtake  •  Parcel Delivery  •  Traffic Lights", smallCenter);
-        GUILayout.Space(70f);
-        if (GUILayout.Button("CONTINUE   (Enter)", button, GUILayout.Height(76f))) gm.GoToMenu();
-        GUILayout.EndArea();
-    }
+    void DrawWelcome(TrafficLightsMissionManager gm, float W) => WelcomeScreen.Draw(W, H, gm.GoToMenu);
 
     void DrawLevelSelect(TrafficLightsMissionManager gm, float W)
     {
@@ -208,8 +193,7 @@ public class TrafficLightsHUD : MonoBehaviour
 
     static void LoadLevel(int buildIndex)
     {
-        if (buildIndex < SceneManager.sceneCountInBuildSettings) SceneManager.LoadScene(buildIndex);
-        else Debug.LogWarning("[Level3] Scene " + buildIndex + " is not in File > Build Profiles / Build Settings.");
+        WelcomeScreen.LoadLevel(buildIndex);
     }
 
     // ------------------------------------------------------------------ in-game HUD

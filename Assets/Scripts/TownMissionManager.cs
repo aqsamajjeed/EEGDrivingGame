@@ -192,6 +192,7 @@ public class TownMissionManager : MonoBehaviour
         switch (Phase)
         {
             case TownPhase.Welcome:
+                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; GoToMenu(); showLevelDetail = true; break; }
                 if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
                 break;
             case TownPhase.Menu:

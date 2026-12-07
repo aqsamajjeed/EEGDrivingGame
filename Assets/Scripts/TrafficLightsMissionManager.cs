@@ -256,6 +256,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
         switch (CurrentPhase)
         {
             case Phase.Welcome:
+                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; GoToMenu(); showLevelDetail = true; break; }
                 if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
                 break;
             case Phase.Menu:

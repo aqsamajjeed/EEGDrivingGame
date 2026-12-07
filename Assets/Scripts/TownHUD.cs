@@ -113,22 +113,7 @@ public class TownHUD : MonoBehaviour
         DrawLevelSelect(gm, W);
     }
 
-    void DrawWelcome(TownMissionManager gm, float W)
-    {
-        float pw = 1000f, ph = 930f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Panel(r);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Label("WELCOME", title);
-        GUILayout.Space(50f);
-        GUILayout.Label("EEG DRIVING GAME", textBigCenter);
-        GUILayout.Space(16f);
-        GUILayout.Label("Highway Overtake  •  Parcel Delivery  •  Traffic Lights", textSmallCenter);
-        GUILayout.Space(70f);
-        if (GUILayout.Button("CONTINUE   (Enter)", button, GUILayout.Height(80f))) gm.GoToMenu();
-        GUILayout.EndArea();
-    }
+    void DrawWelcome(TownMissionManager gm, float W) => WelcomeScreen.Draw(W, H, gm.GoToMenu);
 
     void DrawLevelSelect(TownMissionManager gm, float W)
     {
@@ -146,11 +131,11 @@ public class TownHUD : MonoBehaviour
         GUILayout.EndHorizontal();
         GUILayout.Space(30f);
 
-        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) SceneManager.LoadScene(0);
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(0);
         GUILayout.Space(16f);
         if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) { gm.selectedMission = 1; gm.showLevelDetail = true; }
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) SceneManager.LoadScene(2);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
 
         GUILayout.Space(34f);
         if (!confirmClear)

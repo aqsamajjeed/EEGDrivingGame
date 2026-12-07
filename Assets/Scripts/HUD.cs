@@ -13,10 +13,10 @@ public class HUD : MonoBehaviour
     Texture2D panelTex, whiteTex;
 
     const int ToastPoolSize = 5;
-    const float ToastLifetime = 1.6f;
-    const float ToastRise = 64f;
-    const float ToastRow = 60f;
-    static readonly string[] Praise = { "+1 OVERTAKE", "NICE!", "GOOD!", "EXCELLENT!" };
+    const float ToastLifetime = 1.1f;
+    const float ToastRise = 40f;
+    const float ToastRow = 48f;
+    const float ToastBaseY = 250f; // under the checkpoint bar, above the road
 
     class Toast
     {
@@ -53,7 +53,7 @@ public class HUD : MonoBehaviour
         textHuge = new GUIStyle(text) { fontSize = 160, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         speedStyle = new GUIStyle(text) { fontSize = 92, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         speedUnitStyle = new GUIStyle(textSmall) { alignment = TextAnchor.MiddleLeft };
-        toastStyle = new GUIStyle(textBigCenter);
+        toastStyle = new GUIStyle(textBigCenter) { fontSize = 34 };
         title = new GUIStyle(text) { fontSize = 64, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         button = new GUIStyle(GUI.skin.button) { fontSize = 28, fontStyle = FontStyle.Bold };
         field = new GUIStyle(GUI.skin.textField) { fontSize = 28, alignment = TextAnchor.MiddleLeft };
@@ -101,22 +101,7 @@ public class HUD : MonoBehaviour
         DrawLevelSelect(gm, W);
     }
 
-    void DrawWelcome(GameManager gm, float W)
-    {
-        float pw = 1000f, ph = 920f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Panel(r);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Label("WELCOME", title);
-        GUILayout.Space(50f);
-        GUILayout.Label("EEG DRIVING GAME", textBigCenter);
-        GUILayout.Space(16f);
-        GUILayout.Label("Highway Overtake  •  Parcel Delivery  •  Traffic Lights", textSmallCenter);
-        GUILayout.Space(70f);
-        if (GUILayout.Button("CONTINUE   (Enter)", button, GUILayout.Height(80f))) gm.GoToMenu();
-        GUILayout.EndArea();
-    }
+    void DrawWelcome(GameManager gm, float W) => WelcomeScreen.Draw(W, H, gm.GoToMenu);
 
     void DrawLevelSelect(GameManager gm, float W)
     {
@@ -136,9 +121,9 @@ public class HUD : MonoBehaviour
 
         if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) { gm.selectedMission = 0; gm.showLevelDetail = true; }
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) SceneManager.LoadScene(1);
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(1);
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) SceneManager.LoadScene(2);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
 
         GUILayout.Space(34f);
         if (!confirmClear)
@@ -220,9 +205,7 @@ public class HUD : MonoBehaviour
             return;
         }
         for (int n = seenOvertakes + 1; n <= over; n++)
-            PushToast(Praise[(n - 1) % Praise.Length], true);
-        for (int n = seenSlowOvertakes + 1; n <= slow; n++)
-            PushToast($"TOO SLOW - need {gm.Settings.minOvertakeSpeed:0}+ km/h", false);
+            PushToast("+1 OVERTAKE", true);
         seenOvertakes = over;
         seenSlowOvertakes = slow;
     }
@@ -230,7 +213,7 @@ public class HUD : MonoBehaviour
     void DrawToast(string message, float y, float W, float alpha, bool counted)
     {
         float tw = toastStyle.CalcSize(new GUIContent(message)).x;
-        float pw = tw + 56f, ph = 78f;
+        float pw = tw + 48f, ph = 52f;
         Rect panel = new Rect((W - pw) * 0.5f, y, pw, ph);
         Color accent = counted ? new Color(0.43f, 1f, 0.54f, alpha) : new Color(1f, 0.71f, 0.28f, alpha);
         Color old = GUI.color;
@@ -240,7 +223,7 @@ public class HUD : MonoBehaviour
         GUI.DrawTexture(new Rect(panel.x, panel.y, 6f, ph), whiteTex);
         GUI.color = old;
         toastStyle.normal.textColor = accent;
-        GUI.Label(new Rect(panel.x + 28f, panel.y, tw + 8f, ph), message, toastStyle);
+        GUI.Label(new Rect(panel.x + 24f, panel.y, tw + 8f, ph), message, toastStyle);
     }
 
     void DrawOvertakes(GameManager gm, float W)
@@ -257,9 +240,9 @@ public class HUD : MonoBehaviour
             int newer = 0;
             foreach (var other in toasts)
                 if (other.Active && other.Sequence > t.Sequence) newer++;
-            float alpha = Mathf.Clamp01(Mathf.Min(age / 0.12f, (ToastLifetime - age) / 0.45f));
+            float alpha = Mathf.Clamp01(Mathf.Min(age / 0.1f, (ToastLifetime - age) / 0.35f));
             float rise = ToastRise * (1f - (1f - k) * (1f - k));
-            DrawToast(t.Text, H * 0.46f - newer * ToastRow - rise, W, alpha, t.Counted);
+            DrawToast(t.Text, ToastBaseY - newer * ToastRow - rise, W, alpha, t.Counted);
         }
     }
 
@@ -310,6 +293,7 @@ public class HUD : MonoBehaviour
 
         if (gm.Phase == GamePhase.Playing)
         {
+            DrawOvertakes(gm, W);
             if (gm.Player.IsRecovering)
                 GUI.Label(new Rect(0f, H * 0.28f, W, 90f), "<color=#ff5a5a>COLLISION!</color>", textBigCenter);
             if (gm.MissionTime < 0.9f)

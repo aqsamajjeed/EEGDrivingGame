@@ -112,6 +112,7 @@ public class GameManager : MonoBehaviour
         switch (Phase)
         {
             case GamePhase.Welcome:
+                if (WelcomeScreen.OpenLevelOnLoad) { WelcomeScreen.OpenLevelOnLoad = false; GoToMenu(); showLevelDetail = true; break; }
                 if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
                 break;
 
