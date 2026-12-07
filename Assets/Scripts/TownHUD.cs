@@ -98,6 +98,7 @@ public class TownHUD : MonoBehaviour
 
         switch (gm.Phase)
         {
+            case TownMissionManager.TownPhase.Welcome:
             case TownMissionManager.TownPhase.Menu: DrawMenu(gm, W); break;
             case TownMissionManager.TownPhase.Countdown: DrawHud(gm, W); DrawCountdown(gm, W); break;
             case TownMissionManager.TownPhase.Playing: DrawHud(gm, W); break;
@@ -107,45 +108,51 @@ public class TownHUD : MonoBehaviour
 
     void DrawMenu(TownMissionManager gm, float W)
     {
+        if (gm.Phase == TownMissionManager.TownPhase.Welcome) { DrawWelcome(gm, W); return; }
+        if (gm.showLevelDetail && gm.selectedMission == 1) { DrawLevel2Detail(gm, W); return; }
+        DrawLevelSelect(gm, W);
+    }
+
+    void DrawWelcome(TownMissionManager gm, float W)
+    {
         float pw = 1000f, ph = 930f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Panel(r);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Label("PARCEL DELIVERY", title);
-        GUILayout.Label("Level 2 - city roads", center);
-        GUILayout.Space(10f);
-        GUILayout.Label("Memorise the delivery list, then find the coloured addresses using the road map. Drive carefully: hard braking, fast corners, kerbs and crashes damage the parcel.", textSmall);
+        GUILayout.Label("WELCOME", title);
+        GUILayout.Space(50f);
+        GUILayout.Label("EEG DRIVING GAME", textBigCenter);
         GUILayout.Space(16f);
+        GUILayout.Label("Highway Overtake  •  Parcel Delivery  •  Traffic Lights", textSmallCenter);
+        GUILayout.Space(70f);
+        if (GUILayout.Button("CONTINUE   (Enter)", button, GUILayout.Height(80f))) gm.GoToMenu();
+        GUILayout.EndArea();
+    }
+
+    void DrawLevelSelect(TownMissionManager gm, float W)
+    {
+        float pw = 1000f, ph = 930f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Panel(r);
+
+        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
+        GUILayout.Label("SELECT LEVEL", title);
+        GUILayout.Space(24f);
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Participant ID", text, GUILayout.Width(240f));
         gm.participantId = GUILayout.TextField(gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
         GUILayout.EndHorizontal();
-        GUILayout.Space(14f);
+        GUILayout.Space(30f);
 
-        GUILayout.Label("Difficulty", text);
-        int cur = Mathf.Clamp(gm.difficulty, 0, 2);
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, button, GUILayout.Height(64f));
-        if (sel != cur && sel >= 0) gm.ApplyDifficulty(sel);
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) SceneManager.LoadScene(0);
+        GUILayout.Space(16f);
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) { gm.selectedMission = 1; gm.showLevelDetail = true; }
+        GUILayout.Space(16f);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) SceneManager.LoadScene(2);
 
-        GUILayout.Space(8f);
-        GUILayout.Label(
-            $"Parcels {gm.parcelsToDeliver}   |   Time {gm.timeLimit:0} s   |   List shown {gm.addressListSeconds:0} s\n" +
-            $"Addresses: {(gm.showAllAddresses ? "all shown" : "one at a time")}   |   Arrow: {(gm.navigationArrow ? "on" : "off")}\n" +
-            $"Fragility {gm.parcelFragility:0.0}   |   Order changes every {(gm.orderChangeInterval > 0f ? gm.orderChangeInterval.ToString("0") + " s" : "never")}   |   Traffic {gm.trafficCount}", textSmall);
-
-        GUILayout.Space(18f);
-        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(80f))) gm.StartMission();
-        GUILayout.Space(12f);
-        GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", textSmall);
-        GUILayout.Label("Map: Tab = full map     V = north-up / heading-up     + / - = zoom", textSmall);
-        GUILayout.Space(12f);
-        if (GUILayout.Button("LEVEL 1 - HIGHWAY", button, GUILayout.Height(56f))) SceneManager.LoadScene(0);
-        GUILayout.Space(12f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(56f))) SceneManager.LoadScene(2);
-        GUILayout.Space(12f);
-
+        GUILayout.Space(34f);
         if (!confirmClear)
         {
             if (GUILayout.Button("Clear Data", button, GUILayout.Height(52f)))
@@ -163,6 +170,38 @@ public class TownHUD : MonoBehaviour
         }
         if (Time.realtimeSinceStartup > confirmClearUntil) confirmClear = false;
         if (Time.realtimeSinceStartup < clearStatusUntil) GUILayout.Label(clearStatus, textSmall);
+        GUILayout.EndArea();
+    }
+
+    void DrawLevel2Detail(TownMissionManager gm, float W)
+    {
+        float pw = 1000f, ph = 930f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Panel(r);
+
+        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
+        GUILayout.Label("LEVEL 2 - PARCEL DELIVERY", title);
+        GUILayout.Label("Memorise the delivery list, then find the coloured addresses using the road map. Drive carefully: hard braking, fast corners, kerbs and crashes damage the parcel.", textSmall);
+        GUILayout.Space(20f);
+
+        GUILayout.Label("Difficulty", text);
+        int cur = Mathf.Clamp(gm.difficulty, 0, 2);
+        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, button, GUILayout.Height(64f));
+        if (sel != cur && sel >= 0) gm.ApplyDifficulty(sel);
+
+        GUILayout.Space(8f);
+        GUILayout.Label(
+            $"Parcels {gm.parcelsToDeliver}   |   Time {gm.timeLimit:0} s   |   List shown {gm.addressListSeconds:0} s\n" +
+            $"Addresses: {(gm.showAllAddresses ? "all shown" : "one at a time")}   |   Arrow: {(gm.navigationArrow ? "on" : "off")}\n" +
+            $"Fragility {gm.parcelFragility:0.0}   |   Order changes every {(gm.orderChangeInterval > 0f ? gm.orderChangeInterval.ToString("0") + " s" : "never")}   |   Traffic {gm.trafficCount}", textSmall);
+
+        GUILayout.Space(26f);
+        if (GUILayout.Button("BACK   (Esc)", button, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
+        GUILayout.Space(14f);
+        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(80f))) gm.StartMission();
+        GUILayout.Space(12f);
+        GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", textSmall);
+        GUILayout.Label("Map: Tab = full map     V = north-up / heading-up     + / - = zoom", textSmall);
         GUILayout.EndArea();
     }
 

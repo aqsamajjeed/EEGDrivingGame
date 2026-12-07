@@ -84,7 +84,8 @@ public class HUD : MonoBehaviour
 
         switch (gm.Phase)
         {
-            case GamePhase.Menu: DrawMenu(gm, W); break;
+            case GamePhase.Menu:
+            case GamePhase.Welcome: DrawMenu(gm, W); break;
             case GamePhase.Countdown: DrawHud(gm, W); DrawCountdown(gm, W); break;
             case GamePhase.Playing: DrawHud(gm, W); break;
             case GamePhase.Finished: DrawHud(gm, W); DrawResults(gm, W); break;
@@ -95,46 +96,51 @@ public class HUD : MonoBehaviour
 
     void DrawMenu(GameManager gm, float W)
     {
+        if (gm.Phase == GamePhase.Welcome) { DrawWelcome(gm, W); return; }
+        if (gm.showLevelDetail && gm.selectedMission == 0) { DrawLevel1Detail(gm, W); return; }
+        DrawLevelSelect(gm, W);
+    }
+
+    void DrawWelcome(GameManager gm, float W)
+    {
         float pw = 1000f, ph = 920f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Panel(r);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Label("HIGHWAY OVERTAKE", title);
-        GUILayout.Label("Level 1", center);
-        GUILayout.Space(10f);
-        GUILayout.Label("Overtake slower traffic, keep your speed inside the target range, avoid collisions and reach the checkpoint before time runs out.", textSmall);
-        GUILayout.Space(20f);
+        GUILayout.Label("WELCOME", title);
+        GUILayout.Space(50f);
+        GUILayout.Label("EEG DRIVING GAME", textBigCenter);
+        GUILayout.Space(16f);
+        GUILayout.Label("Highway Overtake  •  Parcel Delivery  •  Traffic Lights", textSmallCenter);
+        GUILayout.Space(70f);
+        if (GUILayout.Button("CONTINUE   (Enter)", button, GUILayout.Height(80f))) gm.GoToMenu();
+        GUILayout.EndArea();
+    }
+
+    void DrawLevelSelect(GameManager gm, float W)
+    {
+        float pw = 1000f, ph = 920f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Panel(r);
+
+        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
+        GUILayout.Label("SELECT LEVEL", title);
+        GUILayout.Space(24f);
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Participant ID", text, GUILayout.Width(240f));
         gm.participantId = GUILayout.TextField(gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
         GUILayout.EndHorizontal();
+        GUILayout.Space(30f);
+
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) { gm.selectedMission = 0; gm.showLevelDetail = true; }
         GUILayout.Space(16f);
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) SceneManager.LoadScene(1);
+        GUILayout.Space(16f);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) SceneManager.LoadScene(2);
 
-        GUILayout.Label("Difficulty", text);
-        int cur = (int)gm.selectedLevel;
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard", "Custom" }, button, GUILayout.Height(64f));
-        if (sel != cur && sel >= 0) gm.selectedLevel = (DifficultyLevel)sel;
-        if (gm.selectedLevel == DifficultyLevel.Custom) GUILayout.Label("Custom = the values under 'Custom Settings' on the Level object.", textSmall);
-
-        var p = gm.PreviewSettings();
-        GUILayout.Space(8f);
-        GUILayout.Label(
-            $"Time limit {p.timeLimit:0} s   |   Overtakes needed {p.requiredOvertakes}   |   Max collisions {p.maxCollisions}\n" +
-            $"Overtakes only count at {p.minOvertakeSpeed:0}+ km/h (green speedometer)\n" +
-            $"Traffic: a vehicle every ~{p.spawnInterval:0.0} s, {p.trafficSpeedMin:0}-{p.trafficSpeedMax:0} km/h, " +
-            (p.trafficLaneChangeChance > 0f ? "cars CHANGE LANES (watch the orange indicators)" : "no lane changes"), textSmall);
-
-        GUILayout.Space(20f);
-        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(80f))) gm.StartMission();
-        GUILayout.Space(14f);
-        GUILayout.Label("W / Up = accelerate     S / Down = brake     A / D or Left / Right = steer     Esc = back to menu", textSmall);
-        GUILayout.Space(12f);
-        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(56f))) SceneManager.LoadScene(1);
-        GUILayout.Space(12f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(56f))) SceneManager.LoadScene(2);
-        GUILayout.Space(12f);
+        GUILayout.Space(34f);
         if (!confirmClear)
         {
             if (GUILayout.Button("Clear Data", button, GUILayout.Height(52f)))
@@ -152,6 +158,40 @@ public class HUD : MonoBehaviour
         }
         if (Time.realtimeSinceStartup > confirmClearUntil) confirmClear = false;
         if (Time.realtimeSinceStartup < clearStatusUntil) GUILayout.Label(clearStatus, textSmall);
+        GUILayout.EndArea();
+    }
+
+    void DrawLevel1Detail(GameManager gm, float W)
+    {
+        float pw = 1000f, ph = 920f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Panel(r);
+
+        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
+        GUILayout.Label("LEVEL 1 - HIGHWAY OVERTAKE", title);
+        GUILayout.Label("Overtake slower traffic, keep your speed inside the target range, avoid collisions and reach the checkpoint before time runs out.", textSmall);
+        GUILayout.Space(20f);
+
+        GUILayout.Label("Difficulty", text);
+        int cur = (int)gm.selectedLevel;
+        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard", "Custom" }, button, GUILayout.Height(64f));
+        if (sel != cur && sel >= 0) gm.selectedLevel = (DifficultyLevel)sel;
+        if (gm.selectedLevel == DifficultyLevel.Custom) GUILayout.Label("Custom = the values under 'Custom Settings' on the Level object.", textSmall);
+
+        var p = gm.PreviewSettings();
+        GUILayout.Space(8f);
+        GUILayout.Label(
+            $"Time limit {p.timeLimit:0} s   |   Overtakes needed {p.requiredOvertakes}   |   Max collisions {p.maxCollisions}\n" +
+            $"Overtakes only count at {p.minOvertakeSpeed:0}+ km/h (green speedometer)\n" +
+            $"Traffic: a vehicle every ~{p.spawnInterval:0.0} s, {p.trafficSpeedMin:0}-{p.trafficSpeedMax:0} km/h, " +
+            (p.trafficLaneChangeChance > 0f ? "cars CHANGE LANES (watch the orange indicators)" : "no lane changes"), textSmall);
+
+        GUILayout.Space(26f);
+        if (GUILayout.Button("BACK   (Esc)", button, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
+        GUILayout.Space(14f);
+        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(80f))) gm.StartMission();
+        GUILayout.Space(12f);
+        GUILayout.Label("W / Up = accelerate     S / Down = brake     A / D or Left / Right = steer     Esc = back to menu", textSmall);
         GUILayout.EndArea();
     }
 
@@ -272,7 +312,6 @@ public class HUD : MonoBehaviour
         {
             if (gm.Player.IsRecovering)
                 GUI.Label(new Rect(0f, H * 0.28f, W, 90f), "<color=#ff5a5a>COLLISION!</color>", textBigCenter);
-            DrawOvertakes(gm, W);
             if (gm.MissionTime < 0.9f)
                 GUI.Label(new Rect(0f, H * 0.32f, W, 200f), "<color=#6dff8a>GO!</color>", textHuge);
             if (gm.debugHotkeys)

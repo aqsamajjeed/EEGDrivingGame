@@ -7,7 +7,7 @@ using UnityEngine;
 // not giving way to pedestrians / ambulances = time penalty, collisions = time penalty (too many = fail).
 public class TrafficLightsMissionManager : MonoBehaviour
 {
-    public enum Phase { Menu, Countdown, Playing, Finished }
+    public enum Phase { Welcome, Menu, Countdown, Playing, Finished }
 
     public static TrafficLightsMissionManager Instance { get; private set; }
     public static readonly string[] DifficultyNames = { "Easy", "Medium", "Hard", "Custom" };
@@ -17,6 +17,10 @@ public class TrafficLightsMissionManager : MonoBehaviour
     [Tooltip("0 Easy, 1 Medium, 2 Hard, 3 Custom")]
     public int difficultyIndex = 1;
     public SignalDifficultySettings customSettings = SignalDifficultySettings.Preset(3);
+    /// <summary>Which mission is highlighted in the level select menu: 0 = Level 1 Highway, 1 = Level 2 Parcel, 2 = Level 3 Traffic Lights.</summary>
+    public int selectedMission = 0;
+    /// <summary>When true, the menu shows the difficulty detail for the selected level instead of the level list.</summary>
+    public bool showLevelDetail = false;
     [Tooltip("0 = new random route each attempt; any other number = the same route (and hazard rolls) every attempt")]
     public int routeSeed = 0;
 
@@ -24,7 +28,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
     public string DifficultyLabel => Settings != null ? Settings.label : "";
 
     // ---------------------------------------------------------------- state shown on the HUD
-    public Phase CurrentPhase { get; private set; } = Phase.Menu;
+    public Phase CurrentPhase { get; private set; } = Phase.Welcome;
     public float MissionTime { get; private set; }
     public float CountdownLeft { get; private set; }
     public int IntersectionsCrossed { get; private set; }
@@ -141,7 +145,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
         if (Traffic != null) Traffic.OnCarRunsRed += HandleCarRunsRed;
         if (Telemetry != null) Telemetry.Configure(SamplesHeader, SummaryHeader);
         SelectDifficulty(startDifficulty);
-        GoToMenu();
     }
 
     // ------------------------------------------------------------------ difficulty
@@ -224,6 +227,8 @@ public class TrafficLightsMissionManager : MonoBehaviour
     public void GoToMenu()
     {
         CurrentPhase = Phase.Menu;
+        showLevelDetail = false;
+        selectedMission = 2;
         ClearHazards();
         route.Clear();
         if (Player != null && Grid != null)
@@ -250,8 +255,11 @@ public class TrafficLightsMissionManager : MonoBehaviour
         if (Player == null) return;
         switch (CurrentPhase)
         {
+            case Phase.Welcome:
+                if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
+                break;
             case Phase.Menu:
-                if (InputHelper.Pressed(GameKey.Enter)) StartMission();
+                if (InputHelper.Pressed(GameKey.Enter) && showLevelDetail && selectedMission == 2) StartMission();
                 break;
             case Phase.Countdown:
                 CountdownLeft -= Mathf.Min(Time.deltaTime, 0.1f);

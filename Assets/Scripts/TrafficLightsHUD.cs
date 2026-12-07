@@ -89,6 +89,7 @@ public class TrafficLightsHUD : MonoBehaviour
 
         switch (gm.CurrentPhase)
         {
+            case TrafficLightsMissionManager.Phase.Welcome:
             case TrafficLightsMissionManager.Phase.Menu: DrawMenu(gm, W); break;
             case TrafficLightsMissionManager.Phase.Countdown: DrawHud(gm, W); DrawCountdown(gm, W); break;
             case TrafficLightsMissionManager.Phase.Playing: DrawHud(gm, W); break;
@@ -100,26 +101,84 @@ public class TrafficLightsHUD : MonoBehaviour
 
     void DrawMenu(TrafficLightsMissionManager gm, float W)
     {
+        if (gm.CurrentPhase == TrafficLightsMissionManager.Phase.Welcome) { DrawWelcome(gm, W); return; }
+        if (gm.showLevelDetail && gm.selectedMission == 2) { DrawLevel3Detail(gm, W); return; }
+        DrawLevelSelect(gm, W);
+    }
+
+    void DrawWelcome(TrafficLightsMissionManager gm, float W)
+    {
         float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Box(r, PanelCol);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
-        GUILayout.Label("TRAFFIC LIGHTS", title, GUILayout.Height(72f));
-        GUILayout.Label("Level 3  -  city intersections", subtitle, GUILayout.Height(36f));
-        GUILayout.Space(8f);
-        GUILayout.Label(
-            "Follow the yellow arrow through the city and cross every intersection on your route before time runs out.\n" +
-            "<b><color=#6dff8a>Green</color></b> = go     <b><color=#ffc53d>Amber</color></b> = stop if you safely can     " +
-            "<b><color=#ff5a5a>Red</color></b> = stop.   Running a red costs time - and a crash after a red fails the mission.\n" +
-            "Give way to pedestrians on zebra crossings and to ambulances with flashing lights. Watch for cars running red lights.", small);
-        GUILayout.Space(14f);
+        GUILayout.Label("WELCOME", title, GUILayout.Height(72f));
+        GUILayout.Space(50f);
+        GUILayout.Label("EEG DRIVING GAME", bigCenter);
+        GUILayout.Space(16f);
+        GUILayout.Label("Highway Overtake  •  Parcel Delivery  •  Traffic Lights", smallCenter);
+        GUILayout.Space(70f);
+        if (GUILayout.Button("CONTINUE   (Enter)", button, GUILayout.Height(76f))) gm.GoToMenu();
+        GUILayout.EndArea();
+    }
+
+    void DrawLevelSelect(TrafficLightsMissionManager gm, float W)
+    {
+        float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Box(r, PanelCol);
+
+        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
+        GUILayout.Label("SELECT LEVEL", title, GUILayout.Height(72f));
+        GUILayout.Space(24f);
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Participant ID", value, GUILayout.Width(230f), GUILayout.Height(48f));
         gm.participantId = GUILayout.TextField(gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
         GUILayout.EndHorizontal();
-        GUILayout.Space(12f);
+        GUILayout.Space(26f);
+
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY", button, GUILayout.Height(54f))) LoadLevel(0);
+        GUILayout.Space(14f);
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(54f))) LoadLevel(1);
+        GUILayout.Space(14f);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
+
+        GUILayout.Space(26f);
+        if (!confirmClear)
+        {
+            if (GUILayout.Button("Clear Level 3 data", button, GUILayout.Height(54f)))
+            {
+                confirmClear = true;
+                confirmClearUntil = Time.realtimeSinceStartup + 4f;
+            }
+        }
+        else if (GUILayout.Button("CONFIRM delete", button, GUILayout.Height(54f)))
+        {
+            bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
+            clearStatus = ok ? "Level 3 data cleared." : "Could not clear the data.";
+            clearStatusUntil = Time.realtimeSinceStartup + 3f;
+            confirmClear = false;
+        }
+        if (Time.realtimeSinceStartup > confirmClearUntil) confirmClear = false;
+        if (Time.realtimeSinceStartup < clearStatusUntil) GUILayout.Label(clearStatus, smallCenter);
+        GUILayout.EndArea();
+    }
+
+    void DrawLevel3Detail(TrafficLightsMissionManager gm, float W)
+    {
+        float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Box(r, PanelCol);
+
+        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
+        GUILayout.Label("LEVEL 3 - TRAFFIC LIGHTS", title, GUILayout.Height(72f));
+        GUILayout.Label("Follow the yellow arrow through the city and cross every intersection on your route before time runs out.\n" +
+            "<b><color=#6dff8a>Green</color></b> = go     <b><color=#ffc53d>Amber</color></b> = stop if you safely can     " +
+            "<b><color=#ff5a5a>Red</color></b> = stop.   Running a red costs time - and a crash after a red fails the mission.\n" +
+            "Give way to pedestrians on zebra crossings and to ambulances with flashing lights. Watch for cars running red lights.", small);
+        GUILayout.Space(14f);
 
         GUILayout.Label("Difficulty", value, GUILayout.Height(40f));
         int cur = Mathf.Clamp(gm.difficultyIndex, 0, 3);
@@ -136,33 +195,12 @@ public class TrafficLightsHUD : MonoBehaviour
             "Pedestrians <b>" + Pct(st.pedestrianFrequency) + "</b>     Red-runners <b>" + Pct(st.sideTrafficAggression) +
             "</b>     Ambulances <b>" + Pct(st.emergencyChance) + "</b>     Surprise ambers <b>" + Pct(st.amberTriggerChance) + "</b>", small);
 
-        GUILayout.Space(16f);
+        GUILayout.Space(26f);
+        if (GUILayout.Button("BACK   (Esc)", button, GUILayout.Height(60f))) { gm.showLevelDetail = false; }
+        GUILayout.Space(14f);
         if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(76f))) gm.StartMission();
         GUILayout.Space(10f);
         GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", smallCenter);
-        GUILayout.Space(14f);
-
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("LEVEL 1 - HIGHWAY", button, GUILayout.Height(54f))) LoadLevel(0);
-        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(54f))) LoadLevel(1);
-        if (!confirmClear)
-        {
-            if (GUILayout.Button("Clear Level 3 data", button, GUILayout.Height(54f)))
-            {
-                confirmClear = true;
-                confirmClearUntil = Time.realtimeSinceStartup + 4f;
-            }
-        }
-        else if (GUILayout.Button("CONFIRM delete", button, GUILayout.Height(54f)))
-        {
-            bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
-            clearStatus = ok ? "Level 3 data cleared." : "Could not clear the data.";
-            clearStatusUntil = Time.realtimeSinceStartup + 3f;
-            confirmClear = false;
-        }
-        GUILayout.EndHorizontal();
-        if (Time.realtimeSinceStartup > confirmClearUntil) confirmClear = false;
-        if (Time.realtimeSinceStartup < clearStatusUntil) GUILayout.Label(clearStatus, smallCenter);
         GUILayout.EndArea();
     }
 

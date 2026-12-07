@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum GamePhase { Menu, Countdown, Playing, Finished }
+public enum GamePhase { Welcome, Menu, Countdown, Playing, Finished }
 
 /// <summary>
 /// Runs the Highway Overtake mission: countdown, timer, objectives,
@@ -20,6 +20,10 @@ public class GameManager : MonoBehaviour
     public DifficultyLevel selectedLevel = DifficultyLevel.Medium;
     [Tooltip("Only used when Selected Level = Custom")]
     public DifficultySettings customSettings = new DifficultySettings { label = "Custom" };
+    /// <summary>Which mission is highlighted in the level select menu: 0 = Level 1 Highway, 1 = Level 2 Parcel, 2 = Level 3 Traffic Lights.</summary>
+    public int selectedMission = 0;
+    /// <summary>When true, the menu shows the difficulty detail for the selected level instead of the level list.</summary>
+    public bool showLevelDetail = false;
     [Tooltip("0 = different traffic every attempt. Any other number = the same traffic pattern every attempt (useful for experiments).")]
     public int trafficSeed = 0;
     public float countdownSeconds = 3f;
@@ -29,7 +33,7 @@ public class GameManager : MonoBehaviour
     public float laneChangeHysteresis = 0.4f;
 
     public DifficultySettings Settings { get; private set; }
-    public GamePhase Phase { get; private set; } = GamePhase.Menu;
+    public GamePhase Phase { get; private set; } = GamePhase.Welcome;
     public int Attempt { get; private set; }
     public float CountdownLeft { get; private set; }
     public float MissionTime { get; private set; }
@@ -94,7 +98,6 @@ public class GameManager : MonoBehaviour
         level = lvl; player = p; spawner = s; telemetry = t; checkpoint = cp; cameraFollow = cam; startPos = start;
         Settings = PreviewSettings();
         MissionCheckpointZ = startPos.z + Settings.checkpointDistance;
-        GoToMenu();
     }
 
     /// <summary>The settings that START would use with the current menu selection.</summary>
@@ -108,8 +111,12 @@ public class GameManager : MonoBehaviour
         if (player == null) return;
         switch (Phase)
         {
+            case GamePhase.Welcome:
+                if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
+                break;
+
             case GamePhase.Menu:
-                if (InputHelper.Pressed(GameKey.Enter)) StartMission();
+                if (InputHelper.Pressed(GameKey.Enter) && showLevelDetail && selectedMission == 0) StartMission();
                 break;
 
             case GamePhase.Countdown:
@@ -268,6 +275,8 @@ public class GameManager : MonoBehaviour
     public void GoToMenu()
     {
         Phase = GamePhase.Menu;
+        showLevelDetail = false;
+        selectedMission = 0;
         spawner.Spawning = false;
         spawner.Clear();
         player.ControlsEnabled = false;

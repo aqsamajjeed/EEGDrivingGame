@@ -4,13 +4,17 @@ using UnityEngine;
 
 public class TownMissionManager : MonoBehaviour
 {
-    public enum TownPhase { Menu, Countdown, Playing, Finished }
+    public enum TownPhase { Welcome, Menu, Countdown, Playing, Finished }
 
     public static TownMissionManager Instance { get; private set; }
 
     [Header("Session")]
     public string participantId = "P01";
     public int difficulty = 1;
+    /// <summary>Which mission is highlighted in the level select menu: 0 = Level 1 Highway, 1 = Level 2 Parcel, 2 = Level 3 Traffic Lights.</summary>
+    public int selectedMission = 0;
+    /// <summary>When true, the menu shows the difficulty detail for the selected level instead of the level list.</summary>
+    public bool showLevelDetail = false;
 
     [Header("Mission")]
     public int parcelsToDeliver = 3;
@@ -96,7 +100,6 @@ public class TownMissionManager : MonoBehaviour
         RoadLines = roadLines;
         StartPosition = start;
         StartHeading = heading;
-        GoToMenu();
     }
 
     public void ApplyDifficulty(int level)
@@ -188,8 +191,11 @@ public class TownMissionManager : MonoBehaviour
         if (Player == null) return;
         switch (Phase)
         {
+            case TownPhase.Welcome:
+                if (InputHelper.Pressed(GameKey.Enter)) GoToMenu();
+                break;
             case TownPhase.Menu:
-                if (InputHelper.Pressed(GameKey.Enter)) StartMission();
+                if (InputHelper.Pressed(GameKey.Enter) && showLevelDetail && selectedMission == 1) StartMission();
                 break;
             case TownPhase.Countdown:
                 CountdownLeft -= Time.deltaTime;
@@ -463,6 +469,8 @@ public class TownMissionManager : MonoBehaviour
     public void GoToMenu()
     {
         Phase = TownPhase.Menu;
+        showLevelDetail = false;
+        selectedMission = 1;
         if (Player != null)
         {
             Player.ControlsEnabled = false;
