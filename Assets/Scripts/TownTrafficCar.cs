@@ -1,10 +1,31 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TownTrafficCar : MonoBehaviour
 {
     public Vector3[] Waypoints;
     public float SpeedMs = 8f;
+    public static Transform Player;
+    static readonly List<TownTrafficCar> All = new List<TownTrafficCar>();
     int index;
+
+    void OnEnable() => All.Add(this);
+    void OnDisable() => All.Remove(this);
+
+    // Something (the player or another van) right ahead in our lane: wait instead of driving through it.
+    bool PathBlocked()
+    {
+        if (Player != null && Ahead(Player.position)) return true;
+        foreach (var o in All)
+            if (o != this && Ahead(o.transform.position)) return true;
+        return false;
+    }
+
+    bool Ahead(Vector3 p)
+    {
+        Vector3 l = transform.InverseTransformPoint(p);
+        return l.z > 0f && l.z < 5.5f && Mathf.Abs(l.x) < 1.8f;
+    }
 
     public void Configure(Vector3[] waypoints, float speed, float offset)
     {
@@ -34,7 +55,7 @@ public class TownTrafficCar : MonoBehaviour
 
     void Update()
     {
-        if (Waypoints == null || Waypoints.Length < 2) return;
+        if (Waypoints == null || Waypoints.Length < 2 || PathBlocked()) return;
         Vector3 target = Waypoints[index];
         Vector3 dir = target - transform.position;
         dir.y = 0f;

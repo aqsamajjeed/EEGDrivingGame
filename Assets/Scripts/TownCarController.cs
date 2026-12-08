@@ -5,9 +5,9 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class TownCarController : MonoBehaviour
 {
-    public float maxSpeedKmh = 55f;
+    public float maxSpeedKmh = 70f;
     public float maxReverseKmh = 18f;
-    public float acceleration = 7f;
+    public float acceleration = 9f;
     public float reverseAcceleration = 5f;
     public float brakeDeceleration = 16f;
     public float coastDeceleration = 2.5f;
@@ -25,9 +25,15 @@ public class TownCarController : MonoBehaviour
     public float hardBrakeDamagePerSecond = 14f;
     public float offRoadDamagePerSecond = 14f;
     public float damageTickCooldown = 0.4f;
+    public float poleDamageScale = 1.8f; // trees and lamp posts hurt more than a building wall
+
+    static readonly Vector2 HalfSize = new Vector2(0.95f, 1.95f);      // this van, x = half width, y = half length
+    static readonly Vector2 TrafficHalf = new Vector2(0.85f, 1.75f);   // traffic vans
 
     public Func<Vector3, bool> RoadCheck;
     public List<Bounds> Obstacles = new List<Bounds>();
+    public List<Bounds> Poles = new List<Bounds>();
+    public List<TownTrafficCar> Traffic = new List<TownTrafficCar>();
 
     public bool ControlsEnabled { get; set; }
     public float SpeedMs { get; private set; }
@@ -137,15 +143,14 @@ public class TownCarController : MonoBehaviour
         }
 
         HitObstacle = false;
-        foreach (var b in Obstacles)
+        string hit = Collides(next, Heading);
+        // Already overlapping (e.g. a van turned into us): let the car move so it can drive out.
+        if (hit != null && Collides(pos, Heading) == null)
         {
-            Vector3 p = new Vector3(next.x, Mathf.Clamp(next.y, b.min.y, b.max.y), next.z);
-            if (!b.Contains(p)) continue;
             next = pos;
             SpeedMs *= 0.15f;
             HitObstacle = true;
-            ReportImpact(Mathf.Abs(startSpeed), "building_hit");
-            break;
+            ReportImpact(Mathf.Abs(startSpeed), hit, hit == "pole_tree_hit" ? poleDamageScale : 1f);
         }
 
         pos = next;
@@ -158,7 +163,7 @@ public class TownCarController : MonoBehaviour
     {
         if (amount <= 0f) return;
         pendingDamage += amount;
-        if (string.IsNullOrEmpty(pendingSource) || source == "building_hit" || source == "traffic_collision")
+        if (string.IsNullOrEmpty(pendingSource) || source == "building_hit" || source == "traffic_collision" || source == "pole_tree_hit")
         {
             pendingSource = source;
             DamageSource = source;
@@ -174,9 +179,50 @@ public class TownCarController : MonoBehaviour
         return amount;
     }
 
-    public void ReportImpact(float impactSpeed, string source)
+    // Returns the damage source of whatever the van's footprint at p overlaps, or null.
+    string Collides(Vector3 p, float heading)
     {
-        float amount = Mathf.Max(0f, impactSpeed - minimumImpactSpeed) * collisionDamageMultiplier;
+        Quaternion rot = Quaternion.Euler(0f, heading, 0f);
+        for (int i = 0; i < 8; i++)
+        {
+            // Four corners plus the middle of each side.
+            float sx = i < 4 ? (i % 2 == 0 ? -1f : 1f) : (i == 4 ? -1f : i == 5 ? 1f : 0f);
+            float sz = i < 4 ? (i < 2 ? -1f : 1f) : (i < 6 ? 0f : i == 6 ? -1f : 1f);
+            Vector3 c = p + rot * new Vector3(sx * HalfSize.x, 0f, sz * HalfSize.y);
+            if (InAny(Obstacles, c)) return "building_hit";
+            if (InAny(Poles, c)) return "pole_tree_hit";
+            foreach (var t in Traffic)
+            {
+                if (t == null || !t.gameObject.activeSelf) continue;
+                Vector3 l = t.transform.InverseTransformPoint(c);
+                if (Mathf.Abs(l.x) < TrafficHalf.x && Mathf.Abs(l.z) < TrafficHalf.y) return "traffic_collision";
+            }
+        }
+        // A traffic van's corner poking into our side.
+        Quaternion inv = Quaternion.Inverse(rot);
+        foreach (var t in Traffic)
+        {
+            if (t == null || !t.gameObject.activeSelf) continue;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 c = t.transform.TransformPoint(new Vector3((i % 2 == 0 ? -1f : 1f) * TrafficHalf.x, 0f, (i < 2 ? -1f : 1f) * TrafficHalf.y));
+                Vector3 l = inv * (c - p);
+                if (Mathf.Abs(l.x) < HalfSize.x && Mathf.Abs(l.z) < HalfSize.y) return "traffic_collision";
+            }
+        }
+        return null;
+    }
+
+    static bool InAny(List<Bounds> list, Vector3 c)
+    {
+        foreach (var b in list)
+            if (b.Contains(new Vector3(c.x, Mathf.Clamp(c.y, b.min.y, b.max.y), c.z))) return true;
+        return false;
+    }
+
+    public void ReportImpact(float impactSpeed, string source, float scale = 1f)
+    {
+        float amount = Mathf.Max(0f, impactSpeed - minimumImpactSpeed) * collisionDamageMultiplier * scale;
         if (amount <= 0f) return;
         AddPendingDamage(amount, source);
         damageCooldown = Mathf.Max(damageCooldown, damageTickCooldown);
