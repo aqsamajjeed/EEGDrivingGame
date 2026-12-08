@@ -269,6 +269,8 @@ public class TownHUD : MonoBehaviour
             if (since < 1.4f && !string.IsNullOrEmpty(gm.ToastMessage))
             {
                 string col = gm.ToastMessage.StartsWith("WRONG") ? "#ff5a5a" : "#6dff8a";
+                float tw = textBigCenter.CalcSize(new GUIContent(gm.ToastMessage)).x + 60f;
+                Panel(new Rect((W - tw) / 2f, H * 0.24f, tw, 90f));
                 GUI.Label(new Rect(0f, H * 0.24f, W, 90f), $"<color={col}>{gm.ToastMessage}</color>", textBigCenter);
             }
             if (gm.MissionTime < 0.9f)

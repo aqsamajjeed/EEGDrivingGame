@@ -15,6 +15,7 @@ public class TownLevelBuilder : MonoBehaviour
     readonly List<Vector4> roadLines = new List<Vector4>();
     readonly List<TownMapLabel> mapLabels = new List<TownMapLabel>();
     readonly List<Bounds> obstacles = new List<Bounds>();
+    readonly List<Bounds> poles = new List<Bounds>(); // trees and lamp posts: solid, and hitting them hurts more
     readonly string[] streetNames = { "Cedar St", "Maple St", "Oak St", "Pine St" };
     float[] coords;
     Vector4 parkBounds;
@@ -43,6 +44,8 @@ public class TownLevelBuilder : MonoBehaviour
         TownMinimapCamera minimap = BuildMinimap(car.transform);
         List<Transform> targetMarkers = BuildTargetMarkers();
         List<TownTrafficCar> traffic = BuildTraffic();
+        car.Traffic = traffic;
+        TownTrafficCar.Player = car.transform;
 
         var systems = new GameObject("TownSystems");
         var telemetry = systems.AddComponent<TownTelemetryLogger>();
@@ -126,6 +129,7 @@ public class TownLevelBuilder : MonoBehaviour
     {
         Color leaf = Leaves[rng.Next(Leaves.Length)];
         Prim(PrimitiveType.Cylinder, null, "Tree trunk", p + Vector3.up * (h * 0.35f), new Vector3(0.35f, h * 0.35f, 0.35f), Bark);
+        poles.Add(new Bounds(p + Vector3.up * (h * 0.35f), new Vector3(0.5f, h * 0.7f, 0.5f)));
         Prim(PrimitiveType.Sphere, null, "Tree top", p + Vector3.up * (h * 0.8f), new Vector3(3.2f, 2.8f, 3.2f), leaf);
         Prim(PrimitiveType.Sphere, null, "Tree top", p + new Vector3(0.4f, h * 1.08f, -0.3f), new Vector3(2.2f, 2f, 2.2f), leaf);
     }
@@ -133,6 +137,7 @@ public class TownLevelBuilder : MonoBehaviour
     void Lamp(Vector3 p, Vector3 toRoad)
     {
         Prim(PrimitiveType.Cylinder, null, "Lamp pole", p + Vector3.up * 2.5f, new Vector3(0.14f, 2.5f, 0.14f), PoleCol);
+        poles.Add(new Bounds(p + Vector3.up * 2.5f, new Vector3(0.3f, 5f, 0.3f)));
         Vector3 arm = toRoad.x != 0f ? new Vector3(1.3f, 0.1f, 0.12f) : new Vector3(0.12f, 0.1f, 1.3f);
         Prim(PrimitiveType.Cube, null, "Lamp arm", p + Vector3.up * 4.95f + toRoad * 0.6f, arm, PoleCol);
         Prim(PrimitiveType.Cube, null, "Lamp head", p + Vector3.up * 4.85f + toRoad * 1.2f, new Vector3(0.55f, 0.16f, 0.55f), LampCol);
@@ -433,6 +438,7 @@ public class TownLevelBuilder : MonoBehaviour
 
         var car = go.AddComponent<TownCarController>();
         car.Obstacles = obstacles;
+        car.Poles = poles;
         car.RoadCheck = OnRoad;
         car.ResetCar(start, 0f);
         return car;
@@ -462,8 +468,9 @@ public class TownLevelBuilder : MonoBehaviour
             float x1 = coords[loops[l, 2]] - o, z1 = coords[loops[l, 3]] - o;
             var waypoints = new[]
             {
-                new Vector3(x0, 0.5f, z0), new Vector3(x1, 0.5f, z0),
-                new Vector3(x1, 0.5f, z1), new Vector3(x0, 0.5f, z1)
+                // y = road surface (roads are 0.08 thick, centred on 0), so the wheels touch the asphalt.
+                new Vector3(x0, 0.04f, z0), new Vector3(x1, 0.04f, z0),
+                new Vector3(x1, 0.04f, z1), new Vector3(x0, 0.04f, z1)
             };
             if (clockwise) System.Array.Reverse(waypoints);
 

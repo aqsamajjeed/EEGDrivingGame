@@ -107,7 +107,7 @@ public class TownMissionManager : MonoBehaviour
         if (difficulty == 0)
         {
             parcelsToDeliver = 2;
-            timeLimit = 180f;
+            timeLimit = 150f;
             addressListSeconds = 12f;
             showAllAddresses = true;
             parcelFragility = 0.6f;
@@ -117,7 +117,7 @@ public class TownMissionManager : MonoBehaviour
         else if (difficulty == 1)
         {
             parcelsToDeliver = 3;
-            timeLimit = 150f;
+            timeLimit = 120f;
             addressListSeconds = 8f;
             showAllAddresses = false;
             parcelFragility = 1f;
@@ -127,11 +127,11 @@ public class TownMissionManager : MonoBehaviour
         else
         {
             parcelsToDeliver = 5;
-            timeLimit = 150f;
+            timeLimit = 130f;
             addressListSeconds = 5f;
             showAllAddresses = false;
             parcelFragility = 1.5f;
-            orderChangeInterval = 25f;
+            orderChangeInterval = 35f;
             trafficCount = 12;
         }
         UpdateTrafficVisibility();
@@ -229,6 +229,7 @@ public class TownMissionManager : MonoBehaviour
         if (pendingDamage > 0f)
         {
             DamageValue = Mathf.Min(maxDamage, DamageValue + pendingDamage * parcelFragility);
+            if (damageSource == "traffic_collision" || damageSource == "pole_tree_hit") ShowToast("CRASH - PARCEL DAMAGED", false);
             if (damageLogCooldown <= 0f)
             {
                 Telemetry?.LogEvent("parcel_damage", damageSource,
@@ -276,25 +277,6 @@ public class TownMissionManager : MonoBehaviour
             }
         }
         else offRoadTime = 0f;
-
-        if (collisionLogCooldown <= 0f)
-        {
-            foreach (var car in Traffic)
-            {
-                if (car == null || !car.gameObject.activeSelf) continue;
-                // Box check in the van's own frame, so passing a van in the other lane is not a hit.
-                Vector3 local = car.transform.InverseTransformPoint(Player.Position);
-                if (Mathf.Abs(local.x) > 1.7f || Mathf.Abs(local.z) > 3.5f) continue;
-                Player.ReportImpact(Mathf.Abs(Player.SpeedMs), "traffic_collision");
-                Telemetry?.LogEvent("parcel_damage", "traffic_collision",
-                    "damage=" + TownTelemetryLogger.Fmt(DamageValue, 1) +
-                    ";speed=" + TownTelemetryLogger.Fmt(Mathf.Abs(Player.SpeedMs), 1));
-                collisionLogCooldown = 3f;
-                damageLogCooldown = 1f;
-                ShowToast("CRASH - PARCEL DAMAGED", false);
-                break;
-            }
-        }
 
         if (route.Count == 0) return;
         TownAddress near = null;
