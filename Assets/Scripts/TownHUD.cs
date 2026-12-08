@@ -131,22 +131,22 @@ public class TownHUD : MonoBehaviour
         GUILayout.EndHorizontal();
         GUILayout.Space(30f);
 
-        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(0);
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(0);
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) { gm.selectedMission = 1; gm.showLevelDetail = true; }
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(80f))) { gm.selectedMission = 1; gm.showLevelDetail = true; }
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
 
         GUILayout.Space(34f);
         if (!confirmClear)
         {
-            if (GUILayout.Button("Clear Data", button, GUILayout.Height(52f)))
+            if (GUILayout.Button("Clear Data", WelcomeScreen.AccentButton(button), GUILayout.Height(52f)))
             {
                 confirmClear = true;
                 confirmClearUntil = Time.realtimeSinceStartup + 4f;
             }
         }
-        else if (GUILayout.Button("CONFIRM - delete all saved data", button, GUILayout.Height(52f)))
+        else if (GUILayout.Button("CONFIRM - delete all saved data", WelcomeScreen.AccentButton(button), GUILayout.Height(52f)))
         {
             bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
             clearStatus = ok ? "Saved data cleared." : "Could not clear saved data.";
@@ -163,15 +163,18 @@ public class TownHUD : MonoBehaviour
         float pw = 1000f, ph = 930f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Panel(r);
+        WelcomeScreen.LevelHeader(r, 1, 100f, "LEVEL 2 - PARCEL DELIVERY");
+        var lvlBtn = WelcomeScreen.LevelButton(1, button);
+        var lvlGo = WelcomeScreen.LevelButtonSolid(1, button);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Label("LEVEL 2 - PARCEL DELIVERY", title);
+        GUILayout.Space(90f); // title is drawn in the header band
         GUILayout.Label("Memorise the delivery list, then find the coloured addresses using the road map. Drive carefully: hard braking, fast corners, kerbs and crashes damage the parcel.", textSmall);
         GUILayout.Space(20f);
 
         GUILayout.Label("Difficulty", text);
         int cur = Mathf.Clamp(gm.difficulty, 0, 2);
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, button, GUILayout.Height(64f));
+        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, lvlBtn, GUILayout.Height(64f));
         if (sel != cur && sel >= 0) gm.ApplyDifficulty(sel);
 
         GUILayout.Space(8f);
@@ -181,9 +184,9 @@ public class TownHUD : MonoBehaviour
             $"Fragility {gm.parcelFragility:0.0}   |   Order changes every {(gm.orderChangeInterval > 0f ? gm.orderChangeInterval.ToString("0") + " s" : "never")}   |   Traffic {gm.trafficCount}", textSmall);
 
         GUILayout.Space(26f);
-        if (GUILayout.Button("BACK   (Esc)", button, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
+        if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
         GUILayout.Space(14f);
-        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(80f))) gm.StartMission();
+        if (GUILayout.Button("START   (Enter)", lvlGo, GUILayout.Height(80f))) gm.StartMission();
         GUILayout.Space(12f);
         GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", textSmall);
         GUILayout.Label("Map: Tab = full map     V = north-up / heading-up     + / - = zoom", textSmall);
