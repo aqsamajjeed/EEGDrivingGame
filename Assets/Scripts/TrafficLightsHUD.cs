@@ -124,22 +124,22 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.EndHorizontal();
         GUILayout.Space(26f);
 
-        if (GUILayout.Button("LEVEL 1 - HIGHWAY", button, GUILayout.Height(54f))) LoadLevel(0);
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(54f))) LoadLevel(0);
         GUILayout.Space(14f);
-        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(54f))) LoadLevel(1);
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(54f))) LoadLevel(1);
         GUILayout.Space(14f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
 
         GUILayout.Space(26f);
         if (!confirmClear)
         {
-            if (GUILayout.Button("Clear Level 3 data", button, GUILayout.Height(54f)))
+            if (GUILayout.Button("Clear Level 3 data", WelcomeScreen.AccentButton(button), GUILayout.Height(54f)))
             {
                 confirmClear = true;
                 confirmClearUntil = Time.realtimeSinceStartup + 4f;
             }
         }
-        else if (GUILayout.Button("CONFIRM delete", button, GUILayout.Height(54f)))
+        else if (GUILayout.Button("CONFIRM delete", WelcomeScreen.AccentButton(button), GUILayout.Height(54f)))
         {
             bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
             clearStatus = ok ? "Level 3 data cleared." : "Could not clear the data.";
@@ -156,9 +156,12 @@ public class TrafficLightsHUD : MonoBehaviour
         float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Box(r, PanelCol);
+        WelcomeScreen.LevelHeader(r, 2, 100f, "LEVEL 3 - TRAFFIC LIGHTS");
+        var lvlBtn = WelcomeScreen.LevelButton(2, button);
+        var lvlGo = WelcomeScreen.LevelButtonSolid(2, button);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
-        GUILayout.Label("LEVEL 3 - TRAFFIC LIGHTS", title, GUILayout.Height(72f));
+        GUILayout.Space(94f); // title is drawn in the header band
         GUILayout.Label("Follow the yellow arrow through the city and cross every intersection on your route before time runs out.\n" +
             "<b><color=#6dff8a>Green</color></b> = go     <b><color=#ffc53d>Amber</color></b> = stop if you safely can     " +
             "<b><color=#ff5a5a>Red</color></b> = stop.   Running a red costs time - and a crash after a red fails the mission.\n" +
@@ -167,7 +170,7 @@ public class TrafficLightsHUD : MonoBehaviour
 
         GUILayout.Label("Difficulty", value, GUILayout.Height(40f));
         int cur = Mathf.Clamp(gm.difficultyIndex, 0, 3);
-        int sel = GUILayout.Toolbar(cur, TrafficLightsMissionManager.DifficultyNames, button, GUILayout.Height(60f));
+        int sel = GUILayout.Toolbar(cur, TrafficLightsMissionManager.DifficultyNames, lvlBtn, GUILayout.Height(60f));
         if (sel != cur && sel >= 0) gm.SelectDifficulty(sel);
 
         var st = gm.Settings;
@@ -181,9 +184,9 @@ public class TrafficLightsHUD : MonoBehaviour
             "</b>     Ambulances <b>" + Pct(st.emergencyChance) + "</b>     Surprise ambers <b>" + Pct(st.amberTriggerChance) + "</b>", small);
 
         GUILayout.Space(26f);
-        if (GUILayout.Button("BACK   (Esc)", button, GUILayout.Height(60f))) { gm.showLevelDetail = false; }
+        if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(60f))) { gm.showLevelDetail = false; }
         GUILayout.Space(14f);
-        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(76f))) gm.StartMission();
+        if (GUILayout.Button("START   (Enter)", lvlGo, GUILayout.Height(76f))) gm.StartMission();
         GUILayout.Space(10f);
         GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", smallCenter);
         GUILayout.EndArea();

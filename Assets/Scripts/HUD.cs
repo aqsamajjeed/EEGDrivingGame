@@ -119,22 +119,22 @@ public class HUD : MonoBehaviour
         GUILayout.EndHorizontal();
         GUILayout.Space(30f);
 
-        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", button, GUILayout.Height(80f))) { gm.selectedMission = 0; gm.showLevelDetail = true; }
+        if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(80f))) { gm.selectedMission = 0; gm.showLevelDetail = true; }
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(1);
+        if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(1);
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", button, GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
+        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
 
         GUILayout.Space(34f);
         if (!confirmClear)
         {
-            if (GUILayout.Button("Clear Data", button, GUILayout.Height(52f)))
+            if (GUILayout.Button("Clear Data", WelcomeScreen.AccentButton(button), GUILayout.Height(52f)))
             {
                 confirmClear = true;
                 confirmClearUntil = Time.realtimeSinceStartup + 4f;
             }
         }
-        else if (GUILayout.Button("CONFIRM - delete all saved data", button, GUILayout.Height(52f)))
+        else if (GUILayout.Button("CONFIRM - delete all saved data", WelcomeScreen.AccentButton(button), GUILayout.Height(52f)))
         {
             bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
             clearStatus = ok ? "Saved data cleared." : "Could not clear saved data.";
@@ -151,15 +151,18 @@ public class HUD : MonoBehaviour
         float pw = 1000f, ph = 920f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Panel(r);
+        WelcomeScreen.LevelHeader(r, 0, 100f, "LEVEL 1 - HIGHWAY OVERTAKE");
+        var lvlBtn = WelcomeScreen.LevelButton(0, button);
+        var lvlGo = WelcomeScreen.LevelButtonSolid(0, button);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Label("LEVEL 1 - HIGHWAY OVERTAKE", title);
+        GUILayout.Space(90f); // title is drawn in the header band
         GUILayout.Label("Overtake slower traffic, keep your speed inside the target range, avoid collisions and reach the checkpoint before time runs out.", textSmall);
         GUILayout.Space(20f);
 
         GUILayout.Label("Difficulty", text);
         int cur = (int)gm.selectedLevel;
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard", "Custom" }, button, GUILayout.Height(64f));
+        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard", "Custom" }, lvlBtn, GUILayout.Height(64f));
         if (sel != cur && sel >= 0) gm.selectedLevel = (DifficultyLevel)sel;
         if (gm.selectedLevel == DifficultyLevel.Custom) GUILayout.Label("Custom = the values under 'Custom Settings' on the Level object.", textSmall);
 
@@ -172,9 +175,9 @@ public class HUD : MonoBehaviour
             (p.trafficLaneChangeChance > 0f ? "cars CHANGE LANES (watch the orange indicators)" : "no lane changes"), textSmall);
 
         GUILayout.Space(26f);
-        if (GUILayout.Button("BACK   (Esc)", button, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
+        if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
         GUILayout.Space(14f);
-        if (GUILayout.Button("START   (Enter)", button, GUILayout.Height(80f))) gm.StartMission();
+        if (GUILayout.Button("START   (Enter)", lvlGo, GUILayout.Height(80f))) gm.StartMission();
         GUILayout.Space(12f);
         GUILayout.Label("W / Up = accelerate     S / Down = brake     A / D or Left / Right = steer     Esc = back to menu", textSmall);
         GUILayout.EndArea();

@@ -27,7 +27,7 @@ public static class WelcomeScreen
     {
         new Color(0.30f, 0.62f, 1f),
         new Color(1f, 0.58f, 0.25f),
-        new Color(0.43f, 1f, 0.54f),
+        new Color(0.22f, 0.62f, 0.36f),
     };
 
     static void EnsureStyles()
@@ -48,6 +48,62 @@ public static class WelcomeScreen
         buttonText.normal.textColor = new Color(0.08f, 0.08f, 0.1f);
         hint = new GUIStyle(kicker) { fontSize = 20, fontStyle = FontStyle.Normal };
         hint.normal.textColor = new Color(0.8f, 0.85f, 0.92f);
+    }
+
+    static readonly Color Ink = new Color(0.08f, 0.08f, 0.1f);
+    // Keyed by source style too: each level's HUD has its own button font size.
+    static readonly System.Collections.Generic.Dictionary<(int, GUIStyle, bool), GUIStyle> levelBtns = new();
+
+    static GUIStyle headerTitle;
+
+    // Solid header band in the level's welcome-card colour, with the title on one line inside it.
+    public static void LevelHeader(Rect panel, int level, float height, string title)
+    {
+        EnsureStyles();
+        headerTitle ??= new GUIStyle(kicker) { fontSize = 46, wordWrap = false, clipping = TextClipping.Overflow };
+        headerTitle.normal.textColor = Ink;
+        Box(new Rect(panel.x, panel.y, panel.width, height), CardCols[level]);
+        GUI.Label(new Rect(panel.x, panel.y, panel.width, height), title, headerTitle);
+    }
+
+    // Dark tinted button; turns solid when selected (toolbar) or pressed.
+    public static GUIStyle LevelButton(int level, GUIStyle from) => CachedButton(level, from, false);
+
+    // Solid level-colour button, for the main action.
+    public static GUIStyle LevelButtonSolid(int level, GUIStyle from) => CachedButton(level, from, true);
+
+    // Solid button in the welcome screen's yellow accent.
+    public static GUIStyle AccentButton(GUIStyle from) => CachedButton(3, from, true);
+
+    static GUIStyle CachedButton(int level, GUIStyle from, bool solid)
+    {
+        if (!levelBtns.TryGetValue((level, from, solid), out var st) || st.normal.background == null)
+            levelBtns[(level, from, solid)] = st = MakeButton(level, from, solid);
+        return st;
+    }
+
+    static GUIStyle MakeButton(int level, GUIStyle from, bool solid)
+    {
+        Color c = level < CardCols.Length ? CardCols[level] : Accent;
+        Color dim = Color.Lerp(new Color(0.08f, 0.09f, 0.11f), c, 0.28f);
+        Color full = c, light = Color.Lerp(c, Color.white, 0.3f);
+        var st = new GUIStyle(from) { border = new RectOffset(0, 0, 0, 0) };
+        SetState(st.normal, solid ? full : dim, solid ? Ink : Color.white);
+        SetState(st.hover, solid ? light : Color.Lerp(dim, c, 0.35f), solid ? Ink : Color.white);
+        SetState(st.active, light, Ink);
+        SetState(st.onNormal, full, Ink);
+        SetState(st.onHover, light, Ink);
+        SetState(st.onActive, light, Ink);
+        return st;
+    }
+
+    static void SetState(GUIStyleState s, Color bg, Color fg)
+    {
+        var t = new Texture2D(1, 1);
+        t.SetPixel(0, 0, bg);
+        t.Apply();
+        s.background = t;
+        s.textColor = fg;
     }
 
     static void Box(Rect r, Color c)
