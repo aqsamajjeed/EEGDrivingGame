@@ -95,28 +95,87 @@ public class TownLevelBuilder : MonoBehaviour
         return go;
     }
 
+    static readonly Color Pavement = new Color(0.70f, 0.70f, 0.68f);
+    static readonly Color Lawn = new Color(0.34f, 0.55f, 0.27f);
+    static readonly Color Glass = new Color(0.30f, 0.42f, 0.55f);
+    static readonly Color Door = new Color(0.35f, 0.24f, 0.16f);
+    static readonly Color RoofGrey = new Color(0.55f, 0.56f, 0.58f);
+    static readonly Color Bark = new Color(0.36f, 0.25f, 0.14f);
+    static readonly Color PoleCol = new Color(0.25f, 0.27f, 0.30f);
+    static readonly Color LampCol = new Color(1f, 0.93f, 0.70f);
+    static readonly Color[] Leaves = { new Color(0.18f, 0.42f, 0.16f), new Color(0.24f, 0.50f, 0.20f), new Color(0.30f, 0.46f, 0.16f) };
+    Light sun;
+
     void BuildTerrain()
     {
-        float span = spacing * gridCount + 140f;
-        var go = Terrain.CreateTerrainGameObject(new TerrainData());
-        go.name = "Terrain";
-        var terrain = go.GetComponent<Terrain>();
-        var terrainMat = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit"));
-        if (terrainMat != null)
+        // Flat grass ground (the old untextured Terrain rendered as a grey checkerboard).
+        float span = spacing * gridCount + 400f;
+        Prim(PrimitiveType.Cube, null, "Ground", new Vector3(0f, -0.1f, 0f), new Vector3(span, 0.2f, span), new Color(0.33f, 0.47f, 0.25f));
+
+        // A ring of trees around the town so the edge does not look empty.
+        var rng = new System.Random(scenerySeed + 1);
+        float edge = coords[gridCount - 1] + roadWidth * 0.5f + 9f;
+        for (float d = -edge; d <= edge; d += 9f)
         {
-            terrainMat.color = new Color(0.27f, 0.36f, 0.23f);
-            if (terrainMat.HasProperty("_BaseColor")) terrainMat.SetColor("_BaseColor", new Color(0.27f, 0.36f, 0.23f));
-            terrain.materialTemplate = terrainMat;
+            foreach (var p in new[] { new Vector3(d, 0f, -edge), new Vector3(d, 0f, edge), new Vector3(-edge, 0f, d), new Vector3(edge, 0f, d) })
+                AddTree(p + new Vector3((float)rng.NextDouble() * 3f, 0f, (float)rng.NextDouble() * 3f), 4f + (float)rng.NextDouble() * 2.5f, rng);
         }
-        var data = terrain.terrainData;
-        data.size = new Vector3(span, 1f, span);
-        data.heightmapResolution = 33;
-        var heights = new float[33, 33];
-        for (int z = 0; z < 33; z++)
-            for (int x = 0; x < 33; x++)
-                heights[z, x] = 0.5f;
-        data.SetHeights(0, 0, heights);
-        go.transform.position = new Vector3(-span * 0.5f, -0.5f, -span * 0.5f);
+    }
+
+    void AddTree(Vector3 p, float h, System.Random rng)
+    {
+        Color leaf = Leaves[rng.Next(Leaves.Length)];
+        Prim(PrimitiveType.Cylinder, null, "Tree trunk", p + Vector3.up * (h * 0.35f), new Vector3(0.35f, h * 0.35f, 0.35f), Bark);
+        Prim(PrimitiveType.Sphere, null, "Tree top", p + Vector3.up * (h * 0.8f), new Vector3(3.2f, 2.8f, 3.2f), leaf);
+        Prim(PrimitiveType.Sphere, null, "Tree top", p + new Vector3(0.4f, h * 1.08f, -0.3f), new Vector3(2.2f, 2f, 2.2f), leaf);
+    }
+
+    void Lamp(Vector3 p, Vector3 toRoad)
+    {
+        Prim(PrimitiveType.Cylinder, null, "Lamp pole", p + Vector3.up * 2.5f, new Vector3(0.14f, 2.5f, 0.14f), PoleCol);
+        Vector3 arm = toRoad.x != 0f ? new Vector3(1.3f, 0.1f, 0.12f) : new Vector3(0.12f, 0.1f, 1.3f);
+        Prim(PrimitiveType.Cube, null, "Lamp arm", p + Vector3.up * 4.95f + toRoad * 0.6f, arm, PoleCol);
+        Prim(PrimitiveType.Cube, null, "Lamp head", p + Vector3.up * 4.85f + toRoad * 1.2f, new Vector3(0.55f, 0.16f, 0.55f), LampCol);
+    }
+
+    void BuildBuilding(string label, float cx, float cz, float w, float h, Color color, bool shop)
+    {
+        var root = new GameObject(label).transform;
+        root.position = new Vector3(cx, 0.15f, cz);
+        Color trim = new Color(color.r * 0.65f, color.g * 0.65f, color.b * 0.65f);
+
+        Prim(PrimitiveType.Cube, root, "Walls", new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, w), color);
+        Prim(PrimitiveType.Cube, root, "Base", new Vector3(0f, 0.3f, 0f), new Vector3(w + 0.3f, 0.6f, w + 0.3f), trim);
+        Prim(PrimitiveType.Cube, root, "Parapet", new Vector3(0f, h + 0.25f, 0f), new Vector3(w + 0.6f, 0.5f, w + 0.6f), trim);
+        Prim(PrimitiveType.Cube, root, "Roof unit", new Vector3(w * 0.18f, h + 0.9f, w * 0.12f), new Vector3(3f, 1.4f, 2.2f), RoofGrey);
+        Prim(PrimitiveType.Cylinder, root, "Roof tank", new Vector3(-w * 0.22f, h + 1.2f, -w * 0.15f), new Vector3(1.8f, 1f, 1.8f), RoofGrey);
+
+        // Windows on all four faces; face 0 looks south, towards the delivery point.
+        const float storey = 3.2f;
+        int floors = Mathf.Max(1, Mathf.FloorToInt((h - 0.6f) / storey));
+        int cols = Mathf.Max(2, Mathf.FloorToInt(w / 4.5f));
+        for (int face = 0; face < 4; face++)
+        {
+            var rot = Quaternion.Euler(0f, face * 90f, 0f);
+            var euler = new Vector3(0f, face * 90f, 0f);
+            for (int f = 0; f < floors; f++)
+                for (int k = 0; k < cols; k++)
+                {
+                    if (face == 0 && f == 0 && (shop || k == cols / 2)) continue; // shop front / door go here
+                    float x = (k - (cols - 1) * 0.5f) * (w / cols);
+                    Prim(PrimitiveType.Cube, root, "Window", rot * new Vector3(x, 1.9f + f * storey, -w * 0.5f - 0.04f),
+                        new Vector3(1.6f, 1.5f, 0.12f), Glass, euler);
+                }
+        }
+
+        Vector3 front = new Vector3(0f, 0f, -w * 0.5f);
+        if (shop)
+        {
+            Prim(PrimitiveType.Cube, root, "Shop window", front + new Vector3(0f, 1.7f, -0.05f), new Vector3(w * 0.8f, 2.4f, 0.12f), Glass);
+            Prim(PrimitiveType.Cube, root, "Awning", front + new Vector3(0f, 3.35f, -1.1f), new Vector3(w * 0.86f, 0.18f, 2.2f), trim, new Vector3(-12f, 0f, 0f));
+        }
+        Prim(PrimitiveType.Cube, root, "Door", front + new Vector3(shop ? w * 0.3f : 0f, 1.25f, -0.07f), new Vector3(1.6f, 2.5f, 0.15f), Door);
+        Prim(PrimitiveType.Cube, root, "Step", front + new Vector3(shop ? w * 0.3f : 0f, 0.1f, -0.6f), new Vector3(2.4f, 0.2f, 1.1f), Pavement);
     }
 
     void BuildRoads()
@@ -139,10 +198,34 @@ public class TownLevelBuilder : MonoBehaviour
 
             for (float d = min + 6f; d < max - 4f; d += 12f)
             {
+                if (NearJunction(d)) continue; // keep junctions clear of centre dashes
                 Prim(PrimitiveType.Cube, null, "Marking", new Vector3(d, 0.06f, c), new Vector3(4f, 0.02f, 0.16f), line);
                 Prim(PrimitiveType.Cube, null, "Marking", new Vector3(c, 0.06f, d), new Vector3(0.16f, 0.02f, 4f), line);
             }
         }
+
+        // Zebra crossings on every road leaving every junction.
+        Color zebra = new Color(0.92f, 0.92f, 0.90f);
+        float off = roadWidth * 0.5f + 1.6f;
+        for (int i = 0; i < gridCount; i++)
+            for (int j = 0; j < gridCount; j++)
+            {
+                float jx = coords[i], jz = coords[j];
+                for (float k = -roadWidth * 0.5f + 0.9f; k <= roadWidth * 0.5f - 0.9f; k += 1.1f)
+                {
+                    if (i > 0) Prim(PrimitiveType.Cube, null, "Zebra", new Vector3(jx - off, 0.06f, jz + k), new Vector3(2.4f, 0.02f, 0.55f), zebra);
+                    if (i < gridCount - 1) Prim(PrimitiveType.Cube, null, "Zebra", new Vector3(jx + off, 0.06f, jz + k), new Vector3(2.4f, 0.02f, 0.55f), zebra);
+                    if (j > 0) Prim(PrimitiveType.Cube, null, "Zebra", new Vector3(jx + k, 0.06f, jz - off), new Vector3(0.55f, 0.02f, 2.4f), zebra);
+                    if (j < gridCount - 1) Prim(PrimitiveType.Cube, null, "Zebra", new Vector3(jx + k, 0.06f, jz + off), new Vector3(0.55f, 0.02f, 2.4f), zebra);
+                }
+            }
+    }
+
+    bool NearJunction(float d)
+    {
+        foreach (float c in coords)
+            if (Mathf.Abs(d - c) < roadWidth * 0.5f + 4.5f) return true;
+        return false;
     }
 
     void BuildBlocks()
@@ -156,6 +239,7 @@ public class TownLevelBuilder : MonoBehaviour
             new Color(0.20f, 0.72f, 0.76f), new Color(0.82f, 0.84f, 0.86f)
         };
         float bs = spacing - roadWidth;
+        var rng = new System.Random(scenerySeed + 2);
 
         for (int i = 0; i < gridCount - 1; i++)
         {
@@ -163,6 +247,20 @@ public class TownLevelBuilder : MonoBehaviour
             {
                 float cx = (coords[i] + coords[i + 1]) * 0.5f;
                 float cz = (coords[j] + coords[j + 1]) * 0.5f;
+
+                // Raised pavement with a lawn inside, street trees on the corners, lamps along the front and back.
+                Prim(PrimitiveType.Cube, null, "Pavement", new Vector3(cx, 0.07f, cz), new Vector3(bs, 0.14f, bs), Pavement);
+                Prim(PrimitiveType.Cube, null, "Lawn", new Vector3(cx, 0.15f, cz), new Vector3(bs - 5f, 0.04f, bs - 5f), Lawn);
+                float e = bs * 0.5f - 1.3f;
+                foreach (float sx in new[] { -1f, 1f })
+                    foreach (float sz in new[] { -1f, 1f })
+                        AddTree(new Vector3(cx + sx * e, 0.14f, cz + sz * e), 3.6f + (float)rng.NextDouble(), rng);
+                foreach (float sx in new[] { -0.25f, 0.25f })
+                {
+                    Lamp(new Vector3(cx + sx * bs, 0.14f, cz - bs * 0.5f + 0.8f), Vector3.back);
+                    Lamp(new Vector3(cx + sx * bs, 0.14f, cz + bs * 0.5f - 0.8f), Vector3.forward);
+                }
+
                 if (i == 1 && j == 1)
                 {
                     BuildPark(cx, cz, bs);
@@ -174,12 +272,9 @@ public class TownLevelBuilder : MonoBehaviour
                 string label = names[idx] + (shop ? " Shop" : " House");
                 string street = (i == 2 || j == 2) ? "near the park" : streetNames[j % streetNames.Length];
                 Color color = colors[idx];
-                Vector3 size = new Vector3(bs * 0.72f, 4.4f, bs * 0.72f);
-
-                Prim(PrimitiveType.Cube, null, label, new Vector3(cx, 2.2f, cz), size, color);
-                Prim(PrimitiveType.Cube, null, label + " roof", new Vector3(cx, 4.55f, cz),
-                    new Vector3(size.x * 1.08f, 0.4f, size.z * 1.08f),
-                    new Color(color.r * 0.65f, color.g * 0.65f, color.b * 0.65f));
+                float height = shop ? 5f : ((i * 7 + j) % 3 == 0 ? 10.4f : 7.2f); // shops 1 floor, houses 2-3
+                Vector3 size = new Vector3(bs * 0.72f, height, bs * 0.72f);
+                BuildBuilding(label, cx, cz, size.x, height, color, shop);
 
                 Vector3 point = new Vector3(cx, 0.5f, cz - bs * 0.5f - 1f);
                 addresses.Add(new TownAddress
@@ -190,7 +285,7 @@ public class TownLevelBuilder : MonoBehaviour
                     Point = point,
                     IsShop = shop
                 });
-                obstacles.Add(new Bounds(new Vector3(cx, 2.2f, cz), size));
+                obstacles.Add(new Bounds(new Vector3(cx, height * 0.5f, cz), size));
             }
         }
     }
@@ -198,18 +293,29 @@ public class TownLevelBuilder : MonoBehaviour
     void BuildPark(float cx, float cz, float bs)
     {
         parkBounds = new Vector4(cx - bs * 0.47f, cz - bs * 0.47f, cx + bs * 0.47f, cz + bs * 0.47f);
-        Prim(PrimitiveType.Cube, null, "Park", new Vector3(cx, 0.04f, cz),
-            new Vector3(bs * 0.94f, 0.08f, bs * 0.94f), new Color(0.20f, 0.45f, 0.20f));
-        var rng = new System.Random(scenerySeed);
-        for (int i = 0; i < 9; i++)
+        Color path = new Color(0.80f, 0.74f, 0.60f);
+        float inner = bs - 5f;
+        Prim(PrimitiveType.Cube, null, "Park path", new Vector3(cx, 0.18f, cz), new Vector3(inner, 0.04f, 2.6f), path);
+        Prim(PrimitiveType.Cube, null, "Park path", new Vector3(cx, 0.18f, cz), new Vector3(2.6f, 0.04f, inner), path);
+        Vector3 pond = new Vector3(cx + bs * 0.2f, 0.19f, cz + bs * 0.2f);
+        Prim(PrimitiveType.Cylinder, null, "Pond edge", pond, new Vector3(9.5f, 0.05f, 9.5f), path);
+        Prim(PrimitiveType.Cylinder, null, "Pond", pond + Vector3.up * 0.03f, new Vector3(8.5f, 0.05f, 8.5f), new Color(0.25f, 0.50f, 0.68f));
+        foreach (float s in new[] { -1f, 1f })
         {
-            float x = cx + (float)(rng.NextDouble() - 0.5) * bs * 0.7f;
-            float z = cz + (float)(rng.NextDouble() - 0.5) * bs * 0.7f;
-            float h = 2.5f + (float)rng.NextDouble() * 2f;
-            Prim(PrimitiveType.Cylinder, null, "Tree trunk", new Vector3(x, h * 0.4f, z),
-                new Vector3(0.35f, h * 0.4f, 0.35f), new Color(0.36f, 0.25f, 0.14f));
-            Prim(PrimitiveType.Sphere, null, "Tree top", new Vector3(x, h, z),
-                new Vector3(2.6f, 2.8f, 2.6f), new Color(0.16f, 0.40f, 0.18f));
+            Vector3 bench = new Vector3(cx + s * 6f, 0.2f, cz - 2.4f);
+            Prim(PrimitiveType.Cube, null, "Bench seat", bench + Vector3.up * 0.45f, new Vector3(2.2f, 0.12f, 0.6f), Door);
+            Prim(PrimitiveType.Cube, null, "Bench back", bench + new Vector3(0f, 0.8f, -0.28f), new Vector3(2.2f, 0.5f, 0.1f), Door);
+        }
+
+        var rng = new System.Random(scenerySeed);
+        for (int placed = 0, tries = 0; placed < 12 && tries < 200; tries++)
+        {
+            float x = cx + (float)(rng.NextDouble() - 0.5) * inner * 0.9f;
+            float z = cz + (float)(rng.NextDouble() - 0.5) * inner * 0.9f;
+            if (Mathf.Abs(x - cx) < 3f || Mathf.Abs(z - cz) < 3f) continue;                 // keep paths clear
+            if (new Vector2(x - pond.x, z - pond.z).sqrMagnitude < 7f * 7f) continue;         // and the pond
+            AddTree(new Vector3(x, 0.17f, z), 3f + (float)rng.NextDouble() * 2.5f, rng);
+            placed++;
         }
     }
 
@@ -285,6 +391,7 @@ public class TownLevelBuilder : MonoBehaviour
     {
         var go = new GameObject("Sun");
         var light = go.AddComponent<Light>();
+        sun = light;
         light.type = LightType.Directional;
         light.intensity = 1.45f;
         light.color = new Color(1f, 0.96f, 0.88f);
@@ -402,6 +509,7 @@ public class TownLevelBuilder : MonoBehaviour
         follow.baseFov = 62f;
         follow.maxSpeedFov = 68f;
         follow.Snap();
+        RealisticLook.Apply(cam, sun, false); // same sunlight, sky ambient and colour grading as Level 1; keeps this level's own fog
     }
 
     List<Transform> BuildTargetMarkers()
