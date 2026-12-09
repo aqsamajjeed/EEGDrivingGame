@@ -257,14 +257,11 @@ public class TownLevelBuilder : MonoBehaviour
                 Prim(PrimitiveType.Cube, null, "Pavement", new Vector3(cx, 0.07f, cz), new Vector3(bs, 0.14f, bs), Pavement);
                 Prim(PrimitiveType.Cube, null, "Lawn", new Vector3(cx, 0.15f, cz), new Vector3(bs - 5f, 0.04f, bs - 5f), Lawn);
                 float e = bs * 0.5f - 1.3f;
-                foreach (float sx in new[] { -1f, 1f })
-                    foreach (float sz in new[] { -1f, 1f })
-                        AddTree(new Vector3(cx + sx * e, 0.14f, cz + sz * e), 3.6f + (float)rng.NextDouble(), rng);
-                foreach (float sx in new[] { -0.25f, 0.25f })
-                {
-                    Lamp(new Vector3(cx + sx * bs, 0.14f, cz - bs * 0.5f + 0.8f), Vector3.back);
-                    Lamp(new Vector3(cx + sx * bs, 0.14f, cz + bs * 0.5f - 0.8f), Vector3.forward);
-                }
+                // Two diagonal corner trees and one lamp on each of the front and back.
+                foreach (float s in new[] { -1f, 1f })
+                    AddTree(new Vector3(cx + s * e, 0.14f, cz + s * e), 3.6f + (float)rng.NextDouble(), rng);
+                Lamp(new Vector3(cx - 0.25f * bs, 0.14f, cz - bs * 0.5f + 0.8f), Vector3.back);
+                Lamp(new Vector3(cx + 0.25f * bs, 0.14f, cz + bs * 0.5f - 0.8f), Vector3.forward);
 
                 if (i == 1 && j == 1)
                 {
@@ -313,7 +310,7 @@ public class TownLevelBuilder : MonoBehaviour
         }
 
         var rng = new System.Random(scenerySeed);
-        for (int placed = 0, tries = 0; placed < 12 && tries < 200; tries++)
+        for (int placed = 0, tries = 0; placed < 8 && tries < 200; tries++)
         {
             float x = cx + (float)(rng.NextDouble() - 0.5) * inner * 0.9f;
             float z = cz + (float)(rng.NextDouble() - 0.5) * inner * 0.9f;
