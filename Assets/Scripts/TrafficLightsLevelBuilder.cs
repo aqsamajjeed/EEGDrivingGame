@@ -18,14 +18,12 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
 
     [Header("Mission")]
     public string defaultParticipantId = "P01";
-    [Tooltip("0 Easy, 1 Medium, 2 Hard, 3 Custom")]
+    [Tooltip("0 Easy, 1 Medium, 2 Hard")]
     public int startDifficulty = 1;
     [Tooltip("0 = new random route each attempt. Any other number = same route for every participant")]
     public int routeSeed = 0;
     [Tooltip("0 = random signal timings at start. Any other number = identical every time")]
     public int signalSeed = 0;
-    [Tooltip("Used when 'Custom' is picked in the menu. Change values here (not in Play mode).")]
-    public SignalDifficultySettings customSettings = SignalDifficultySettings.Preset(3);
 
     SignalCityGrid grid;
     Transform staticRoot, signalRoot;
@@ -85,7 +83,6 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
 
         manager.participantId = defaultParticipantId;
         manager.routeSeed = routeSeed;
-        manager.customSettings = customSettings != null ? customSettings.Clone() : SignalDifficultySettings.Preset(3);
         manager.Initialize(player, grid, lightMgr, traffic, telemetry, follow, guide, gate, startDifficulty);
     }
 
