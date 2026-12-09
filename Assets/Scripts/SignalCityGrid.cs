@@ -116,6 +116,17 @@ public class SignalCityGrid
 
     public const float JunctionCornerCut = 4f;
 
+    // Hospital: on the road from HospitalA to HospitalB, building on the block beside it.
+    public Vector2Int HospitalA => new Vector2Int(count / 2 - 1, count / 2);
+    public Vector2Int HospitalB => new Vector2Int(count / 2, count / 2);
+
+    // Pick-up / drop-off bay on the road a -> b, in the driving lane, clear of the junction and the mid-block zebra.
+    public Vector3 BayPos(Vector2Int a, Vector2Int b)
+    {
+        int d = DirFromStep(b - a);
+        return NodePos(a) + DirVec(d) * (spacing * 0.3f) + LaneOffsetVec(d);
+    }
+
     // Nearest legal lane position + heading, used to put the car back after it leaves the road
     public void NearestRoadPose(Vector3 p, Vector3 fwd, out Vector3 pos, out float yaw)
     {

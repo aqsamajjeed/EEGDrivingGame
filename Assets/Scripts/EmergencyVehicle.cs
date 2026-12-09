@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// An ambulance that crosses one intersection with flashing lights, ignoring the signals.
+// A fire engine that crosses one intersection with flashing lights, ignoring the signals.
 // Traffic must give way to it (AI cars hold at their stop lines; the player is checked by the mission manager).
 public class EmergencyVehicle : MonoBehaviour
 {
@@ -64,12 +64,12 @@ public class EmergencyVehicle : MonoBehaviour
 
     public static EmergencyVehicle Create(int id)
     {
-        var go = new GameObject("Ambulance_" + id);
+        var go = new GameObject("FireEngine_" + id);
         var ev = go.AddComponent<EmergencyVehicle>();
         ev.id = id;
         var t = go.transform;
-        Color white = new Color(0.95f, 0.95f, 0.97f);
-        Color red = new Color(0.85f, 0.1f, 0.1f);
+        Color white = new Color(0.8f, 0.08f, 0.06f);   // body (fire-engine red)
+        Color red = new Color(0.95f, 0.95f, 0.9f);     // stripe
         SignalPrims.Prim(PrimitiveType.Cube, t, "Box", new Vector3(0f, 1.25f, -0.6f), new Vector3(2.0f, 1.9f, 3.6f), white);
         SignalPrims.Prim(PrimitiveType.Cube, t, "Cab", new Vector3(0f, 0.85f, 1.85f), new Vector3(1.95f, 1.1f, 1.5f), white);
         SignalPrims.Prim(PrimitiveType.Cube, t, "Windscreen", new Vector3(0f, 1.2f, 2.45f), new Vector3(1.7f, 0.45f, 0.3f), new Color(0.15f, 0.2f, 0.28f));
