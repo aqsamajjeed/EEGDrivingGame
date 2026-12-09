@@ -162,9 +162,8 @@ public class HUD : MonoBehaviour
 
         GUILayout.Label("Difficulty", text);
         int cur = (int)gm.selectedLevel;
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard", "Custom" }, lvlBtn, GUILayout.Height(64f));
+        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, lvlBtn, GUILayout.Height(64f));
         if (sel != cur && sel >= 0) gm.selectedLevel = (DifficultyLevel)sel;
-        if (gm.selectedLevel == DifficultyLevel.Custom) GUILayout.Label("Custom = the values under 'Custom Settings' on the Level object.", textSmall);
 
         var p = gm.PreviewSettings();
         GUILayout.Space(8f);

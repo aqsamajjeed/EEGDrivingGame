@@ -75,7 +75,7 @@ public class SignalDifficultySettings
                 s.trafficCars = 38; s.trafficSpeedKmh = 45f;
                 break;
             default:
-                s.label = level == 3 ? "Custom" : "Medium";
+                s.label = "Medium";
                 break; // field defaults above are the Medium values
         }
         return s;

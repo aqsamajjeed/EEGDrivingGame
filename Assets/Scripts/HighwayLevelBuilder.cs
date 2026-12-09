@@ -65,8 +65,6 @@ public class HighwayLevelBuilder : MonoBehaviour
     [Header("Session defaults")]
     public DifficultyLevel startingDifficulty = DifficultyLevel.Medium;
     public string defaultParticipantId = "P01";
-    [Tooltip("Used when the Custom difficulty is selected. Edit these values to test settings without touching code.")]
-    public DifficultySettings customSettings = new DifficultySettings { label = "Custom" };
     [Tooltip("0 = different traffic every attempt. Any other number = the same traffic pattern every attempt.")]
     public int trafficSeed = 0;
     [Tooltip("F1/F2/F3 switch difficulty live during a mission (to demo the adaptive hook)")]
@@ -167,7 +165,6 @@ public class HighwayLevelBuilder : MonoBehaviour
         spawner.Initialize(this, player);
         gm.selectedLevel = startingDifficulty;
         gm.participantId = defaultParticipantId;
-        gm.customSettings = customSettings;
         gm.trafficSeed = trafficSeed;
         gm.debugHotkeys = debugHotkeys;
         gm.Initialize(this, player, spawner, telemetry, checkpoint, cam, start);

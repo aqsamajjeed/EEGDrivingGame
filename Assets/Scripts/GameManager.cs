@@ -18,8 +18,6 @@ public class GameManager : MonoBehaviour
     [Header("Session")]
     public string participantId = "P01";
     public DifficultyLevel selectedLevel = DifficultyLevel.Medium;
-    [Tooltip("Only used when Selected Level = Custom")]
-    public DifficultySettings customSettings = new DifficultySettings { label = "Custom" };
     /// <summary>Which mission is highlighted in the level select menu: 0 = Level 1 Highway, 1 = Level 2 Parcel, 2 = Level 3 Traffic Lights.</summary>
     public int selectedMission = 0;
     /// <summary>When true, the menu shows the difficulty detail for the selected level instead of the level list.</summary>
@@ -103,7 +101,7 @@ public class GameManager : MonoBehaviour
     /// <summary>The settings that START would use with the current menu selection.</summary>
     public DifficultySettings PreviewSettings()
     {
-        return selectedLevel == DifficultyLevel.Custom ? customSettings.Clone() : DifficultySettings.Preset(selectedLevel);
+        return DifficultySettings.Preset(selectedLevel);
     }
 
     void Update()

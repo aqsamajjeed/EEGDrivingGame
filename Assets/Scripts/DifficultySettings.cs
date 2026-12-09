@@ -1,7 +1,7 @@
 using System.Globalization;
 using UnityEngine;
 
-public enum DifficultyLevel { Easy, Medium, Hard, Custom }
+public enum DifficultyLevel { Easy, Medium, Hard }
 
 /// <summary>
 /// Every tunable difficulty parameter in one place.

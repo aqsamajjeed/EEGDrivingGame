@@ -10,13 +10,12 @@ public class TrafficLightsMissionManager : MonoBehaviour
     public enum Phase { Welcome, Menu, Countdown, Playing, Finished }
 
     public static TrafficLightsMissionManager Instance { get; private set; }
-    public static readonly string[] DifficultyNames = { "Easy", "Medium", "Hard", "Custom" };
+    public static readonly string[] DifficultyNames = { "Easy", "Medium", "Hard" };
 
     [Header("Session")]
     public string participantId = "P01";
-    [Tooltip("0 Easy, 1 Medium, 2 Hard, 3 Custom")]
+    [Tooltip("0 Easy, 1 Medium, 2 Hard")]
     public int difficultyIndex = 1;
-    public SignalDifficultySettings customSettings = SignalDifficultySettings.Preset(3);
     /// <summary>Which mission is highlighted in the level select menu: 0 = Level 1 Highway, 1 = Level 2 Parcel, 2 = Level 3 Traffic Lights.</summary>
     public int selectedMission = 0;
     /// <summary>When true, the menu shows the difficulty detail for the selected level instead of the level list.</summary>
@@ -151,9 +150,8 @@ public class TrafficLightsMissionManager : MonoBehaviour
 
     public void SelectDifficulty(int index)
     {
-        difficultyIndex = Mathf.Clamp(index, 0, 3);
-        var s = difficultyIndex == 3 ? customSettings.Clone() : SignalDifficultySettings.Preset(difficultyIndex);
-        if (difficultyIndex == 3) s.label = "Custom";
+        difficultyIndex = Mathf.Clamp(index, 0, 2);
+        var s = SignalDifficultySettings.Preset(difficultyIndex);
         Settings = s;
         ApplyRuntimeSettings();
     }

@@ -169,7 +169,7 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.Space(14f);
 
         GUILayout.Label("Difficulty", value, GUILayout.Height(40f));
-        int cur = Mathf.Clamp(gm.difficultyIndex, 0, 3);
+        int cur = Mathf.Clamp(gm.difficultyIndex, 0, 2);
         int sel = GUILayout.Toolbar(cur, TrafficLightsMissionManager.DifficultyNames, lvlBtn, GUILayout.Height(60f));
         if (sel != cur && sel >= 0) gm.SelectDifficulty(sel);
 
