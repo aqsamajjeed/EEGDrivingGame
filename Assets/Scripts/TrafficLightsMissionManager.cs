@@ -311,7 +311,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                 Impact("kerb");
                 Player.ResetCar(np, yaw);
                 Log("building_contact", "", "speed=" + F(sp, 1));
-                Flash("Stay on the road", new Color(1f, 0.7f, 0.3f));
+                Flash("Off the road - van moved back",new Color(1f, 0.7f, 0.3f));
                 prevPos = Player.transform.position;
             }
             return;

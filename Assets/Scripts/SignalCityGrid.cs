@@ -108,8 +108,13 @@ public class SignalCityGrid
             if (Mathf.Abs(p.z - coords[i]) <= h) return true;
             if (Mathf.Abs(p.x - coords[i]) <= h) return true;
         }
-        return false;
+        // Junction corners count as road: the van's turn circle (~9.5 m+) can't fit a square corner, so turns cut it.
+        Vector3 c = NodePos(NearestNode(p));
+        float j = h + JunctionCornerCut;
+        return Mathf.Abs(p.x - c.x) <= j && Mathf.Abs(p.z - c.z) <= j;
     }
+
+    public const float JunctionCornerCut = 4f;
 
     // Nearest legal lane position + heading, used to put the car back after it leaves the road
     public void NearestRoadPose(Vector3 p, Vector3 fwd, out Vector3 pos, out float yaw)
