@@ -526,7 +526,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
             Log("ran_red", light.Key, "time_since_red=" + F(light.StateElapsed, 3) + ";speed=" + F(sp, 1) + ";penalty=" +
                 F(Settings.redPenaltySeconds, 1) + ";violations=" + RedViolations + ";cross_traffic=" + cross);
             if (cross > 0) Log("ran_red_with_traffic", light.Key, "cross_traffic=" + cross);
-            Flash("RED LIGHT!  +" + F(Settings.redPenaltySeconds, 0) + " s", new Color(1f, 0.3f, 0.3f));
+            Flash("RED LIGHT!  -" + F(Settings.redPenaltySeconds, 0) + " s", new Color(1f, 0.3f, 0.3f));
             if (RedViolations > Settings.maxRedViolations)
                 EndMission(false, "too_many_reds", "Too many red lights (" + RedViolations + ", allowed " + Settings.maxRedViolations + ").");
         }
@@ -740,7 +740,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                         NearMisses++;
                         Log("near_miss", "pedestrian_" + ped.id, "type=pedestrian;dist=" + F(dist, 2));
                     }
-                    Flash("Give way to pedestrians!  +" + F(Settings.collisionPenaltySeconds, 0) + " s", new Color(1f, 0.55f, 0.3f));
+                    Flash("Give way to pedestrians!  -" + F(Settings.collisionPenaltySeconds, 0) + " s", new Color(1f, 0.55f, 0.3f));
                 }
             }
             ped.prevAlong = sameRoad ? along : -1f;
@@ -826,7 +826,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                     EvFailures++;
                     TimePenalty += Settings.emergencyPenaltySeconds;
                     Log("failed_to_yield_emergency", "ambulance_" + ev.id, "ev_dist=" + F(dist, 1) + ";penalty=" + F(Settings.emergencyPenaltySeconds, 1));
-                    Flash("Give way to the ambulance!  +" + F(Settings.emergencyPenaltySeconds, 0) + " s", new Color(1f, 0.4f, 0.4f));
+                    Flash("Give way to the ambulance!  -" + F(Settings.emergencyPenaltySeconds, 0) + " s", new Color(1f, 0.4f, 0.4f));
                 }
                 else if (!ev.yieldLogged && !ev.violationLogged && sp < 5f)
                 {
@@ -892,7 +892,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                 }
                 Collisions++;
                 TimePenalty += Settings.collisionPenaltySeconds;
-                Flash("Collision!  +" + F(Settings.collisionPenaltySeconds, 0) + " s", new Color(1f, 0.35f, 0.35f));
+                Flash("Collision!  -" + F(Settings.collisionPenaltySeconds, 0) + " s", new Color(1f, 0.35f, 0.35f));
                 if (Collisions > Settings.maxCollisions)
                 {
                     EndMission(false, "too_many_collisions", "Too many collisions (" + Collisions + ", allowed " + Settings.maxCollisions + ").");
