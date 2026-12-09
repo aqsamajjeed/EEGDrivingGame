@@ -61,7 +61,6 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         BuildBlocks();
         BuildRoadEnds();
         BuildSignals();
-        Transform guide = BuildGuideArrow();
         StaticBatchingUtility.Combine(staticRoot.gameObject);
 
         var startNode = new Vector2Int(0, grid.count / 2);
@@ -82,7 +81,7 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
 
         manager.participantId = defaultParticipantId;
         manager.routeSeed = routeSeed;
-        manager.Initialize(player, grid, lightMgr, traffic, telemetry, follow, guide, startDifficulty);
+        manager.Initialize(player, grid, lightMgr, traffic, telemetry, follow, startDifficulty);
     }
 
     void DisableSceneSunlight()
@@ -382,19 +381,6 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ guidance
-
-    Transform BuildGuideArrow()
-    {
-        var root = new GameObject("RouteArrow").transform;
-        var m = SignalPrims.GuideMat;
-        // drawn pointing along local +Z, flat in the local XZ plane (the manager turns it to face the driver)
-        SignalPrims.PrimMat(PrimitiveType.Cube, root, "Shaft", new Vector3(0f, 0f, -0.7f), new Vector3(0.7f, 0.2f, 2.4f), m);
-        SignalPrims.PrimMat(PrimitiveType.Cube, root, "HeadL", new Vector3(-0.55f, 0f, 0.55f), new Vector3(0.6f, 0.2f, 2f), m, new Vector3(0f, 45f, 0f));
-        SignalPrims.PrimMat(PrimitiveType.Cube, root, "HeadR", new Vector3(0.55f, 0f, 0.55f), new Vector3(0.6f, 0.2f, 2f), m, new Vector3(0f, -45f, 0f));
-        root.localScale = Vector3.one * 1.6f;
-        root.gameObject.SetActive(false);
-        return root;
-    }
 
     // ------------------------------------------------------------------ player, camera, light
 
