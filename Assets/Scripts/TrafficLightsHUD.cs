@@ -162,8 +162,8 @@ public class TrafficLightsHUD : MonoBehaviour
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
         GUILayout.Space(94f); // title is drawn in the header band
-        GUILayout.Label("You drive an ambulance. Follow the arrow to the crash site, stop in the yellow bay to pick up the patient, " +
-            "then rush them to the hospital's red bay. Get every patient there alive.\n" +
+        GUILayout.Label("You drive an ambulance. Find your own way to the crash site (red marker), stop in the yellow bay to pick up the patient, " +
+            "then rush them to the hospital's red bay (green marker). The arrow at the bottom points the way. Get every patient there alive.\n" +
             "The patient's condition drops every second - and more with harsh braking, crashes, leaving the road and illegal reds.\n" +
             "<b>Siren off</b> (no patient): red = stop.   <b>Siren on</b> (patient on board): you may cross a red, but only slowly.\n" +
             "Give way to pedestrians and fire engines. Watch for cars running red lights.", small);
@@ -240,6 +240,7 @@ public class TrafficLightsHUD : MonoBehaviour
         GUI.Label(new Rect(sr.x, sr.y + 70f, sr.width, 30f), "km/h", smallCenter);
 
         DrawSignalRepeater(gm, W);
+        DrawCompass(gm, W);
         DrawMinimap(gm, W);
         DrawInstruction(gm, W);
         DrawWarnings(gm, W);
@@ -281,19 +282,31 @@ public class TrafficLightsHUD : MonoBehaviour
         GUI.Label(new Rect(W * 0.5f - 150f, housing.yMax + 6f, 300f, 30f), gm.DistToStopLine.ToString("0") + " m to stop line", smallCenter);
     }
 
+    // Arrow that points straight at the current destination (relative to where the van faces), with the distance
+    void DrawCompass(TrafficLightsMissionManager gm, float W)
+    {
+        if (!gm.HasSite || gm.DistToSite < 25f) return;
+        Vector3 to = gm.SitePos - gm.Player.transform.position; to.y = 0f;
+        Vector3 f = gm.Player.transform.forward; f.y = 0f;
+        float angle = Vector3.SignedAngle(f, to, Vector3.up);
+        Vector2 c = new Vector2(W * 0.5f, H - 210f);
+        Color col = gm.PatientOnBoard ? new Color(0.3f, 1f, 0.5f) : new Color(1f, 0.3f, 0.25f);
+        Circle(new Rect(c.x - 52f, c.y - 52f, 104f, 104f), PanelCol);
+        var m = GUI.matrix;
+        GUIUtility.RotateAroundPivot(angle, c);
+        Box(new Rect(c.x - 6f, c.y - 18f, 12f, 52f), col);
+        GUIUtility.RotateAroundPivot(45f, new Vector2(c.x, c.y - 34f));
+        Box(new Rect(c.x - 6f, c.y - 36f, 12f, 30f), col);
+        GUIUtility.RotateAroundPivot(-90f, new Vector2(c.x, c.y - 34f));
+        Box(new Rect(c.x - 6f, c.y - 36f, 12f, 30f), col);
+        GUI.matrix = m;
+        GUI.Label(new Rect(c.x - 150f, c.y + 54f, 300f, 30f), (gm.PatientOnBoard ? "Hospital  " : "Crash site  ") + gm.DistToSite.ToString("0") + " m", smallCenter);
+    }
+
     void DrawInstruction(TrafficLightsMissionManager gm, float W)
     {
-        string text;
-        if (gm.HasTarget)
-        {
-            if (gm.DistToTarget > 90f) return;
-            string turn = gm.NextTurn;
-            text = turn == "STRAIGHT" ? "GO STRAIGHT" : turn == "U-TURN" ? "U-TURN" : "TURN " + turn;
-            if (gm.TargetIndex == gm.Route.Count - 2) text += gm.PatientOnBoard ? "  -  HOSPITAL" : "  -  CRASH SITE";
-        }
-        else if (gm.HasSite && gm.DistToSite < 80f)
-            text = gm.PatientOnBoard ? "STOP IN THE RED BAY" : "STOP IN THE YELLOW BAY";
-        else return;
+        if (!gm.HasSite || gm.DistToSite > 80f) return;
+        string text = gm.PatientOnBoard ? "STOP IN THE RED BAY" : "STOP IN THE YELLOW BAY";
         Rect r = new Rect(W * 0.5f - 300f, H - 120f, 600f, 76f);
         Box(r, PanelCol);
         var old = bigCenter.normal.textColor;
@@ -340,18 +353,6 @@ public class TrafficLightsHUD : MonoBehaviour
             Line(cx + c * scale, cy - g.Min * scale, cx + c * scale, cy - g.Max * scale, 4f, road);
         }
 
-        var route = gm.Route;
-        if (gm.HasTarget)
-        {
-            for (int i = Mathf.Max(0, gm.TargetIndex - 1); i < route.Count - 1; i++)
-            {
-                if (!g.InGrid(route[i])) continue;
-                Vector3 a = g.NodePos(route[i]), b = g.NodePos(route[i + 1]);
-                Line(cx + a.x * scale, cy - a.z * scale, cx + b.x * scale, cy - b.z * scale, 7f, new Color(1f, 0.82f, 0.3f, 0.95f));
-            }
-            Vector3 t = g.NodePos(gm.TargetNode);
-            Box(new Rect(cx + t.x * scale - 8f, cy - t.z * scale - 8f, 16f, 16f), new Color(1f, 0.45f, 0.1f));
-        }
         Vector3 hb = g.BayPos(g.HospitalA, g.HospitalB);
         Box(new Rect(cx + hb.x * scale - 9f, cy - hb.z * scale - 9f, 18f, 18f), Color.white);
         Box(new Rect(cx + hb.x * scale - 2f, cy - hb.z * scale - 7f, 4f, 14f), new Color(0.85f, 0.1f, 0.1f));
@@ -368,7 +369,7 @@ public class TrafficLightsHUD : MonoBehaviour
         float py = Mathf.Clamp(cy - p.z * scale, r.y + 6f, r.yMax - 6f);
         Circle(new Rect(px - 9f, py - 9f, 18f, 18f), new Color(0.2f, 0.85f, 1f));
         Circle(new Rect(px + f.x * 14f - 4f, py - f.z * 14f - 4f, 8f, 8f), new Color(0.2f, 0.85f, 1f));
-        GUI.Label(new Rect(r.x, r.yMax + 2f, size, 26f), "<color=#ffd166>route</color>   <color=#ff8a3a>next turn</color>   <color=#ff5a3a>crash</color>   hospital", smallCenter);
+        GUI.Label(new Rect(r.x, r.yMax + 2f, size, 26f), "N  up     <color=#ff5a3a>crash</color>     hospital", smallCenter);
     }
 
     // axis-aligned line (all city roads are horizontal or vertical on the map)
@@ -384,7 +385,7 @@ public class TrafficLightsHUD : MonoBehaviour
     {
         int n = Mathf.Max(1, Mathf.CeilToInt(gm.CountdownLeft));
         GUI.Label(new Rect(0f, H * 0.32f, W, 220f), n.ToString(), huge);
-        GUI.Label(new Rect(0f, H * 0.32f + 210f, W, 40f), "Crash reported!  First move: " + gm.NextTurn.ToLower() + " at the next light", subtitle);
+        GUI.Label(new Rect(0f, H * 0.32f + 210f, W, 40f), "Crash reported!  Pick your own way to the red marker", subtitle);
     }
 
     // ------------------------------------------------------------------ results
@@ -423,7 +424,7 @@ public class TrafficLightsHUD : MonoBehaviour
             GUILayout.Label(
                 "Difficulty  <b>" + st.label + "</b>     Amber <b>" + st.amberDuration.ToString("0.0") + " s</b>     Green <b>" +
                 st.greenDuration.ToString("0") + " s</b>     All-red <b>" + st.allRedDuration.ToString("0.0") + " s</b>\n" +
-                "Near misses <b>" + gm.NearMisses + "</b>     Wrong turns <b>" + gm.WrongTurns + "</b>     Stops at red <b>" + gm.StopsAtRed +
+                "Near misses <b>" + gm.NearMisses + "</b>     Stops at red <b>" + gm.StopsAtRed +
                 "</b>     Surprise ambers <b>" + gm.AmberTriggers + "</b>", small);
             if (gm.Telemetry != null && gm.Telemetry.HasSession)
                 GUILayout.Label("Data folder:  " + gm.Telemetry.SessionFolder, small);

@@ -21,7 +21,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
     public int selectedMission = 0;
     /// <summary>When true, the menu shows the difficulty detail for the selected level instead of the level list.</summary>
     public bool showLevelDetail = false;
-    [Tooltip("0 = new random route each attempt; any other number = the same route (and hazard rolls) every attempt")]
+    [Tooltip("0 = new random start and crash sites each attempt; any other number = the same ones (and hazard rolls) every attempt")]
     public int routeSeed = 0;
 
     public SignalDifficultySettings Settings { get; private set; } = SignalDifficultySettings.Preset(1);
@@ -41,7 +41,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
     public int PedFailures { get; private set; }
     public int EvYields { get; private set; }
     public int EvFailures { get; private set; }
-    public int WrongTurns { get; private set; }
     public int StopsAtRed { get; private set; }
     public int AmberTriggers { get; private set; }
     public bool Success { get; private set; }
@@ -86,18 +85,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
     public float DistToStopLine { get; private set; }
     public TrafficLight ApproachLight { get; private set; }
 
-    // route: route[0] = start node (behind the player), route[1..] = intersections to cross, last = exit node
-    readonly List<Vector2Int> route = new List<Vector2Int>();
-    int targetIdx;
-    public IList<Vector2Int> Route => route;
-    public int TargetIndex => targetIdx;
-    public bool HasTarget => route.Count > 1 && targetIdx >= 1 && targetIdx < route.Count - 1;
-    public Vector2Int TargetNode => route[targetIdx];
-    public int TargetApproachDir => HasTarget ? SignalCityGrid.DirFromStep(route[targetIdx] - route[targetIdx - 1]) : -1;
-    public int TargetExitDir => HasTarget ? SignalCityGrid.DirFromStep(route[targetIdx + 1] - route[targetIdx]) : -1;
-    public string NextTurn => HasTarget ? SignalCityGrid.TurnName(TargetApproachDir, TargetExitDir) : "";
-    public float DistToTarget => HasTarget && Player != null ? SignalPhysics.FlatDistance(Player.transform.position, Grid.NodePos(TargetNode)) : 0f;
-
     // messages for the HUD
     public string FlashText { get; private set; } = "";
     public Color FlashColor { get; private set; } = Color.white;
@@ -110,7 +97,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
     static readonly Vector2 EvHalf = new Vector2(1.0f, 2.7f);
 
     CameraFollow cam;
-    Transform guideArrow, siteRoot, crashMarker, hospitalMarker;
+    Transform siteRoot, crashMarker, hospitalMarker;
     Renderer[] sirenA, sirenB;
     Vector2Int destA, destB;
     float callStart, pickupTime, lastFastTime = -100f;
@@ -164,14 +151,14 @@ public class TrafficLightsMissionManager : MonoBehaviour
 
     public void Initialize(TownCarController player, SignalCityGrid grid, TrafficLightManager lights,
                            SignalTrafficSystem traffic, SignalTelemetryLogger telemetry, CameraFollow follow,
-                           Transform guide, int startDifficulty)
+                           int startDifficulty)
     {
         Player = player; Grid = grid; Lights = lights; Traffic = traffic; Telemetry = telemetry;
-        cam = follow; guideArrow = guide;
+        cam = follow;
         sirenA = new[] { player.transform.Find("SirenA").GetComponent<Renderer>() };
         sirenB = new[] { player.transform.Find("SirenB").GetComponent<Renderer>() };
-        crashMarker = SignalPrims.Prim(PrimitiveType.Cylinder, null, "CrashMarker", Vector3.zero, new Vector3(0.7f, 5f, 0.7f), new Color(1f, 0.25f, 0.2f)).transform;
-        hospitalMarker = SignalPrims.Prim(PrimitiveType.Cylinder, null, "HospitalMarker", Vector3.zero, new Vector3(0.7f, 5f, 0.7f), new Color(0.3f, 1f, 0.5f)).transform;
+        crashMarker = SignalPrims.Prim(PrimitiveType.Cylinder, null, "CrashMarker", Vector3.zero, new Vector3(0.7f, 15f, 0.7f), new Color(1f, 0.25f, 0.2f)).transform;
+        hospitalMarker = SignalPrims.Prim(PrimitiveType.Cylinder, null, "HospitalMarker", Vector3.zero, new Vector3(0.7f, 15f, 0.7f), new Color(0.3f, 1f, 0.5f)).transform;
         crashMarker.gameObject.SetActive(false);
         hospitalMarker.gameObject.SetActive(false);
         if (Lights != null) Lights.OnLightChanged += HandleLightChanged;
@@ -234,7 +221,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
         ClearHazards();
         ClearSite();
         IntersectionsCrossed = RedViolations = AmberRuns = AmberStops = Collisions = NearMisses = 0;
-        PedYields = PedFailures = EvYields = EvFailures = WrongTurns = StopsAtRed = AmberTriggers = 0;
+        PedYields = PedFailures = EvYields = EvFailures = StopsAtRed = AmberTriggers = 0;
         SirenCrossings = HarshBrakes = CallIndex = 0;
         DeliveredConditions.Clear();
         harshArmed = false; lastFastTime = -100f;
@@ -259,7 +246,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
         if (Telemetry != null) Telemetry.EnsureSession(participantId);
         CurrentPhase = Phase.Countdown;
         Log("mission_ready", "", "calls=" + Settings.calls + ";route_seed=" + routeSeed);
-        BeginCall(from, from + SignalCityGrid.Steps[d0]);
+        BeginCall(from + SignalCityGrid.Steps[d0]);
     }
 
     // Back to this level's difficulty screen (used after a run ends).
@@ -276,7 +263,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
         selectedMission = 2;
         ClearHazards();
         ClearSite();
-        route.Clear();
         HasSite = PatientOnBoard = false;
         if (Player != null && Grid != null)
         {
@@ -287,7 +273,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
             Player.ControlsEnabled = false;
             if (cam != null) cam.Snap();
         }
-        if (guideArrow != null) guideArrow.gameObject.SetActive(false);
     }
 
     public void AbortToMenu()
@@ -394,92 +379,36 @@ public class TrafficLightsMissionManager : MonoBehaviour
         return f.sqrMagnitude < 1e-4f ? Vector3.forward : f.normalized;
     }
 
-    // ------------------------------------------------------------------ route
+    // ------------------------------------------------------------------ destination
 
-    // Shortest legal path (no U-turns) from the road from -> next to the bay road destA -> destB.
-    // route = from, next, ..., destA, destB. Already on destA -> destB: route = destA, destB (no junction left).
-    void PlanRoute(Vector2Int from, Vector2Int next)
-    {
-        route.Clear();
-        targetIdx = 1;
-        if (from == destA && next == destB) { route.Add(from); route.Add(next); return; }
-        var start = (next, from);
-        var parent = new Dictionary<(Vector2Int, Vector2Int), (Vector2Int, Vector2Int)> { [start] = start };
-        var q = new Queue<(Vector2Int, Vector2Int)>();
-        q.Enqueue(start);
-        bool found = false;
-        var goal = start;
-        while (q.Count > 0)
-        {
-            var cur = q.Dequeue();
-            if (cur.Item1 == destA && cur.Item2 != destB) { goal = cur; found = true; break; }
-            for (int d = 0; d < 4; d++)
-            {
-                var n = cur.Item1 + SignalCityGrid.Steps[d];
-                if (!Grid.InGrid(n) || n == cur.Item2) continue;
-                var st = (n, cur.Item1);
-                if (parent.ContainsKey(st)) continue;
-                parent[st] = cur;
-                q.Enqueue(st);
-            }
-        }
-        Debug.Assert(found, "[Level3] no route to destination");
-        var nodes = new List<Vector2Int>();
-        for (var st = goal; ; st = parent[st]) { nodes.Add(st.Item1); if (st.Equals(start)) break; }
-        nodes.Reverse();
-        route.Add(from);
-        route.AddRange(nodes);
-        route.Add(destB);
-        Log("route_updated", "", "route=" + RouteString());
-    }
-
-    // The road the player is on: 'next' is the junction ahead, 'from' the one behind.
-    void CurrentSegment(out Vector2Int from, out Vector2Int next)
-    {
-        Vector3 p = Player.transform.position;
-        int d = SignalCityGrid.DirFromVector(FlatForward());
-        bool ew = SignalCityGrid.IsEW(d);
-        float s = (d == 0 || d == 2) ? 1f : -1f;
-        int line = Grid.NearestIndex(ew ? p.z : p.x);
-        float axis = ew ? p.x : p.z;
-        int k = -1; float best = float.MaxValue;
-        for (int j = 0; j < Grid.count; j++)
-        {
-            float dist = s * (Grid.coords[j] - axis);
-            if (dist > Grid.HalfRoad && dist < best) { best = dist; k = j; }
-        }
-        if (k < 0) { k = Grid.NearestIndex(axis); d = SignalCityGrid.Opposite(d); } // heading out of the city: turn round
-        next = ew ? new Vector2Int(k, line) : new Vector2Int(line, k);
-        from = next - SignalCityGrid.Steps[d];
-    }
-
-    void SetDestination(Vector2Int a, Vector2Int b, Vector2Int from, Vector2Int next)
+    // No route is given: the player only sees where the bay is and picks their own way.
+    void SetDestination(Vector2Int a, Vector2Int b)
     {
         destA = a; destB = b;
         SitePos = Grid.BayPos(a, b);
         HasSite = true;
         SiteStopProgress = 0f;
-        PlanRoute(from, next);
     }
 
     // ------------------------------------------------------------------ calls and patient
 
-    void BeginCall(Vector2Int from, Vector2Int next)
+    // near = a junction close to the player; the crash is placed 3-5 junctions from it
+    void BeginCall(Vector2Int near)
     {
         PatientOnBoard = false;
         Condition = 100f;
         callStart = MissionTime;
-        Vector2Int a = next, b = next;
+        Vector2Int a = near, b = near;
         for (int tries = 0; tries < 300; tries++)
         {
             a = new Vector2Int(routeRng.Next(Grid.count), routeRng.Next(Grid.count));
             b = a + SignalCityGrid.Steps[routeRng.Next(4)];
             if (!Grid.InGrid(b)) continue;
             bool hospitalRoad = (a == Grid.HospitalA && b == Grid.HospitalB) || (a == Grid.HospitalB && b == Grid.HospitalA);
-            int dist = Mathf.Abs(a.x - next.x) + Mathf.Abs(a.y - next.y);
+            int dist = Mathf.Abs(a.x - near.x) + Mathf.Abs(a.y - near.y);
             if (!hospitalRoad && dist >= 3 && dist <= 5) break;
         }
-        SetDestination(a, b, from, next);
+        SetDestination(a, b);
         BuildCrashSite();
         Log("call_start", "call_" + (CallIndex + 1), "site=" + SignalCityGrid.NodeName(a) + ">" + SignalCityGrid.NodeName(b));
     }
@@ -526,15 +455,14 @@ public class TrafficLightsMissionManager : MonoBehaviour
         SiteStopProgress = inBay ? Mathf.Min(1f, SiteStopProgress + dt / (PatientOnBoard ? DropHold : PickupHold)) : 0f;
         if (SiteStopProgress < 1f) return;
 
-        Vector2Int from, next;
-        CurrentSegment(out from, out next);
+        var near = Grid.NearestNode(Player.transform.position);
         if (!PatientOnBoard)
         {
             PatientOnBoard = true;
             pickupTime = MissionTime;
             ClearSite();
             Log("patient_pickup", "call_" + (CallIndex + 1), "condition=" + F(Condition, 1) + ";response_time=" + F(MissionTime - callStart, 2));
-            SetDestination(Grid.HospitalA, Grid.HospitalB, from, next);
+            SetDestination(Grid.HospitalA, Grid.HospitalB);
             Flash("Patient on board - siren on! Go to the hospital", new Color(0.5f, 0.85f, 1f));
             return;
         }
@@ -549,8 +477,8 @@ public class TrafficLightsMissionManager : MonoBehaviour
             EndMission(true, "success", "All " + Settings.calls + (Settings.calls == 1 ? " patient" : " patients") + " reached the hospital alive.");
             return;
         }
-        BeginCall(from, next);
-        Flash("Patient delivered!  New call - follow the arrow", new Color(0.45f, 1f, 0.55f));
+        BeginCall(near);
+        Flash("Patient delivered!  New call - find the red marker", new Color(0.45f, 1f, 0.55f));
     }
 
     void BuildCrashSite()
@@ -587,13 +515,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
         foreach (var r in sirenB) r.sharedMaterial = on && !phase ? SignalPrims.SirenBlue : SignalPrims.SirenOff;
     }
 
-    string RouteString()
-    {
-        var parts = new string[route.Count];
-        for (int i = 0; i < route.Count; i++) parts[i] = SignalCityGrid.NodeName(route[i]);
-        return string.Join(">", parts);
-    }
-
     void UpdateBox(Vector3 p, Vector3 fwd)
     {
         if (!inBox)
@@ -616,28 +537,9 @@ public class TrafficLightsMissionManager : MonoBehaviour
         var next = boxNode + SignalCityGrid.Steps[exitDir];
         if (!Grid.InGrid(next)) return; // dead-end road at the city edge, they have to come back
 
-        string turn = SignalCityGrid.TurnName(boxEntryDir, exitDir);
-        bool atTarget = HasTarget && boxNode == TargetNode;
-        if (atTarget && next == route[targetIdx + 1])
-        {
-            IntersectionsCrossed++;
-            Log("intersection_crossed", SignalCityGrid.NodeName(boxNode),
-                "index=" + IntersectionsCrossed + ";turn=" + turn + ";entry_light=" + boxEntryState + ";speed=" + F(Mathf.Abs(Player.SpeedKmh), 1));
-            targetIdx++;
-            if (!HasTarget) Flash(PatientOnBoard ? "Stop in the hospital bay" : "Stop at the crash site", new Color(1f, 0.85f, 0.3f));
-        }
-        else if (boxNode == destA && next == destB)
-        {
-            route.Clear(); route.Add(destA); route.Add(destB); targetIdx = 1; // found the bay road another way
-        }
-        else
-        {
-            WrongTurns++;
-            string expected = atTarget ? SignalCityGrid.TurnName(boxEntryDir, TargetExitDir) : "-";
-            Log(atTarget ? "wrong_turn" : "off_route", SignalCityGrid.NodeName(boxNode), "expected=" + expected + ";taken=" + turn);
-            Flash("Wrong way - route updated", new Color(1f, 0.7f, 0.3f));
-            PlanRoute(boxNode, next);
-        }
+        IntersectionsCrossed++;
+        Log("intersection_crossed", SignalCityGrid.NodeName(boxNode), "index=" + IntersectionsCrossed + ";turn=" +
+            SignalCityGrid.TurnName(boxEntryDir, exitDir) + ";entry_light=" + boxEntryState + ";speed=" + F(Mathf.Abs(Player.SpeedKmh), 1));
     }
 
     // ------------------------------------------------------------------ signals
@@ -942,7 +844,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
 
     void UpdateEmergency(Vector3 p, Vector3 fwd, float sp)
     {
-        if (HasApproach && HasTarget && ApproachNode == TargetNode && IntersectionsCrossed > 0)
+        if (HasApproach && IntersectionsCrossed > 0)
         {
             int key = NodeKey(ApproachNode);
             if (!evPlan.ContainsKey(key) && DistToStopLine > 60f)
@@ -1119,22 +1021,8 @@ public class TrafficLightsMissionManager : MonoBehaviour
 
     void UpdateGuides()
     {
-        bool show = (CurrentPhase == Phase.Playing || CurrentPhase == Phase.Countdown) && HasTarget;
-        if (guideArrow != null)
-        {
-            guideArrow.gameObject.SetActive(show);
-            if (show)
-            {
-                int inDir = TargetApproachDir, outDir = TargetExitDir;
-                Vector3 inV = SignalCityGrid.DirVec(inDir);
-                Vector3 point = outDir == inDir ? Vector3.up :
-                                outDir == SignalCityGrid.Opposite(inDir) ? Vector3.down : SignalCityGrid.DirVec(outDir);
-                guideArrow.position = Grid.NodePos(TargetNode) - inV * 2f + Vector3.up * (6.5f + Mathf.Sin(Time.time * 2.5f) * 0.25f);
-                guideArrow.rotation = Quaternion.LookRotation(point, -inV);
-            }
-        }
         bool site = (CurrentPhase == Phase.Playing || CurrentPhase == Phase.Countdown) && HasSite;
-        Vector3 mp = SitePos + Vector3.up * (5f + Mathf.Sin(Time.time * 2.5f) * 0.4f);
+        Vector3 mp = SitePos + Vector3.up * (15f + Mathf.Sin(Time.time * 2.5f) * 0.4f); // 30 m beam, seen over most roofs
         crashMarker.gameObject.SetActive(site && !PatientOnBoard);
         hospitalMarker.gameObject.SetActive(site && PatientOnBoard);
         crashMarker.position = hospitalMarker.position = mp;
@@ -1154,7 +1042,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
     }
 
     const string SamplesHeader =
-        "attempt,mission_time_s,difficulty,speed_kmh,throttle_input,braking,pos_x,pos_z,heading_deg,target_node,next_turn," +
+        "attempt,mission_time_s,difficulty,speed_kmh,throttle_input,braking,pos_x,pos_z,heading_deg," +
         "approach_node,approach_dir,dist_to_stopline_m,light_state,light_elapsed_s,in_intersection,intersections_crossed," +
         "red_violations,amber_runs,collisions,call,patient_on_board,condition_pct,dist_to_site_m,pedestrian_warning,emergency_warning," +
         SignalDifficultySettings.CsvHeader;
@@ -1168,7 +1056,6 @@ public class TrafficLightsMissionManager : MonoBehaviour
         {
             attempt.ToString(C), F(MissionTime, 3), DifficultyLabel, F(Player.SpeedKmh, 2), F(throttle, 2), throttle < -0.1f ? "1" : "0",
             F(p.x, 2), F(p.z, 2), F(Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg, 1),
-            HasTarget ? SignalCityGrid.NodeName(TargetNode) : "", NextTurn,
             HasApproach ? SignalCityGrid.NodeName(ApproachNode) : "", HasApproach ? SignalCityGrid.DirNames[ApproachDir] : "",
             HasApproach ? F(DistToStopLine, 2) : "", light, elapsed, inBox ? "1" : "0", IntersectionsCrossed.ToString(C),
             RedViolations.ToString(C), AmberRuns.ToString(C), Collisions.ToString(C), (CallIndex + 1).ToString(C),
@@ -1181,7 +1068,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
     const string SummaryHeader =
         "attempt,participant,outcome,reason,mission_time_s,calls_required,patients_saved,mean_condition_at_delivery,stars,intersections_crossed," +
         "red_violations,siren_safe_crossings,harsh_brakes,amber_runs,amber_stops,amber_triggers,stops_at_red,collisions,near_misses,pedestrian_yields," +
-        "pedestrian_failures,emergency_yields,emergency_failures,wrong_turns,mean_amber_brake_rt_s,mean_green_rt_s,route_seed,route," +
+        "pedestrian_failures,emergency_yields,emergency_failures,mean_amber_brake_rt_s,mean_green_rt_s,route_seed," +
         SignalDifficultySettings.CsvHeader;
 
     void WriteSummary()
@@ -1193,7 +1080,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
             F(MissionTime, 2), Settings.calls.ToString(C), DeliveredConditions.Count.ToString(C), Mean(DeliveredConditions), Stars.ToString(C),
             IntersectionsCrossed.ToString(C), RedViolations.ToString(C), SirenCrossings.ToString(C), HarshBrakes.ToString(C), AmberRuns.ToString(C), AmberStops.ToString(C), AmberTriggers.ToString(C), StopsAtRed.ToString(C),
             Collisions.ToString(C), NearMisses.ToString(C), PedYields.ToString(C), PedFailures.ToString(C), EvYields.ToString(C),
-            EvFailures.ToString(C), WrongTurns.ToString(C), Mean(amberRTs), Mean(greenRTs), routeSeed.ToString(C), RouteString(),
+            EvFailures.ToString(C), Mean(amberRTs), Mean(greenRTs), routeSeed.ToString(C),
             Settings.ToCsv()
         });
         Telemetry.WriteSummary(row);
