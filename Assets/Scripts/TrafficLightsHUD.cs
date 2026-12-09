@@ -178,7 +178,7 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.Label(
             "Intersections <b>" + st.intersections + "</b>     Time <b>" + st.TimeLimit.ToString("0") + " s</b>     Amber <b>" +
             st.amberDuration.ToString("0.0") + " s</b>     Signals visible <b>" + st.lightVisibilityDistance.ToString("0") + " m</b>\n" +
-            "Red penalty <b>+" + st.redPenaltySeconds.ToString("0") + " s</b>  (allowed " + st.maxRedViolations + ")     Collisions allowed <b>" +
+            "Red penalty <b>-" + st.redPenaltySeconds.ToString("0") + " s</b>  (allowed " + st.maxRedViolations + ")     Collisions allowed <b>" +
             st.maxCollisions + "</b>     Traffic <b>" + st.trafficCars + "</b> cars\n" +
             "Pedestrians <b>" + Pct(st.pedestrianFrequency) + "</b>     Red-runners <b>" + Pct(st.sideTrafficAggression) +
             "</b>     Ambulances <b>" + Pct(st.emergencyChance) + "</b>     Surprise ambers <b>" + Pct(st.amberTriggerChance) + "</b>", small);
@@ -218,7 +218,7 @@ public class TrafficLightsHUD : MonoBehaviour
         Row(x, ref y, lw, vw, rowH, "RED LIGHTS", "<color=" + redCol + ">" + gm.RedViolations + "</color>  <size=20>allowed " + st.maxRedViolations + "</size>");
         string colCol = gm.Collisions > 0 ? "#ffb347" : "#6dff8a";
         Row(x, ref y, lw, vw, rowH, "COLLISIONS", "<color=" + colCol + ">" + gm.Collisions + "</color>  <size=20>allowed " + st.maxCollisions + "</size>");
-        Row(x, ref y, lw, vw, rowH, "PENALTY", gm.TimePenalty > 0f ? "<color=#ff8a5a>+" + gm.TimePenalty.ToString("0") + " s</color>" : "0 s");
+        Row(x, ref y, lw, vw, rowH, "PENALTY", gm.TimePenalty > 0f ? "<color=#ff5a5a>-" + gm.TimePenalty.ToString("0") + " s</color>" : "0 s");
 
         // speed
         Rect sr = new Rect(24f, H - 130f, 240f, 106f);
@@ -379,7 +379,7 @@ public class TrafficLightsHUD : MonoBehaviour
 
         GUILayout.Label(
             "Intersections   <b>" + gm.IntersectionsCrossed + " / " + st.intersections + "</b>          Time   <b>" + gm.MissionTime.ToString("0.0") +
-            " s</b>  (+" + gm.TimePenalty.ToString("0") + " s penalty, limit " + st.TimeLimit.ToString("0") + " s)\n" +
+            " s</b>  (-" + gm.TimePenalty.ToString("0") + " s penalty, limit " + st.TimeLimit.ToString("0") + " s)\n" +
             "Red lights   <b>" + gm.RedViolations + "</b>          Amber: went <b>" + gm.AmberRuns + "</b> / stopped <b>" + gm.AmberStops +
             "</b>          Collisions   <b>" + gm.Collisions + "</b>\n" +
             "Pedestrians: gave way <b>" + gm.PedYields + "</b> / did not <b>" + gm.PedFailures + "</b>          Ambulances: gave way <b>" +
