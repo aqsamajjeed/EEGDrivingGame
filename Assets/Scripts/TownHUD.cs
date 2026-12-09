@@ -135,7 +135,7 @@ public class TownHUD : MonoBehaviour
         GUILayout.Space(16f);
         if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(80f))) { gm.selectedMission = 1; gm.showLevelDetail = true; }
         GUILayout.Space(16f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
+        if (GUILayout.Button("LEVEL 3 - AMBULANCE RUN", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
 
         GUILayout.Space(34f);
         if (!confirmClear)

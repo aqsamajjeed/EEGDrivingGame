@@ -96,6 +96,21 @@ public static class SignalPrims
         brakeLamps[1] = PrimMat(PrimitiveType.Cube, t, "BrakeR", new Vector3(0.6f, 0.75f, -2.11f), new Vector3(0.35f, 0.16f, 0.05f), BrakeOff).GetComponent<Renderer>();
         return go;
     }
+
+    // Painted 9 m box in a lane: the ambulance pick-up / drop-off bay
+    public static void Bay(Transform parent, Vector3 centre, Vector3 roadDir, float width, Color c)
+    {
+        Vector3 r = new Vector3(roadDir.z, 0f, -roadDir.x);
+        bool ew = Mathf.Abs(roadDir.x) > 0.5f;
+        const float len = 9f, t = 0.3f, y = 0.05f;
+        foreach (float s in new[] { -1f, 1f })
+        {
+            Vector3 side = centre + r * s * width * 0.5f; side.y = y;
+            Prim(PrimitiveType.Cube, parent, "Bay", side, ew ? new Vector3(len, 0.01f, t) : new Vector3(t, 0.01f, len), c);
+            Vector3 end = centre + roadDir * s * len * 0.5f; end.y = y;
+            Prim(PrimitiveType.Cube, parent, "Bay", end, ew ? new Vector3(t, 0.01f, width) : new Vector3(width, 0.01f, t), c);
+        }
+    }
 }
 
 // 2D (top-down) overlap tests used for all Level 3 collisions.

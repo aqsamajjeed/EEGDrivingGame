@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Level 3 - Traffic Lights. Add this ONE component to an empty GameObject and press Play:
+// Level 3 - Ambulance Run. Add this ONE component to an empty GameObject and press Play:
 // it builds the city grid, signals, traffic, player car, camera, HUD and data logging.
 public class TrafficLightsLevelBuilder : MonoBehaviour
 {
@@ -62,7 +62,6 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         BuildRoadEnds();
         BuildSignals();
         Transform guide = BuildGuideArrow();
-        Transform gate = BuildFinishGate();
         StaticBatchingUtility.Combine(staticRoot.gameObject);
 
         var startNode = new Vector2Int(0, grid.count / 2);
@@ -83,7 +82,7 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
 
         manager.participantId = defaultParticipantId;
         manager.routeSeed = routeSeed;
-        manager.Initialize(player, grid, lightMgr, traffic, telemetry, follow, guide, gate, startDifficulty);
+        manager.Initialize(player, grid, lightMgr, traffic, telemetry, follow, guide, startDifficulty);
     }
 
     void DisableSceneSunlight()
@@ -197,6 +196,9 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         ext.AddRange(grid.coords);
         ext.Add(grid.Max + grid.spacing);
         float h = grid.HalfRoad;
+        // the hospital takes the block on the bay's side of the road HospitalA -> HospitalB (ext[k] = coords[k - 1])
+        bool bayNorth = grid.LaneOffsetVec(0).z > 0f;
+        int hospI = grid.HospitalA.x + 1, hospJ = bayNorth ? grid.HospitalA.y + 1 : grid.HospitalA.y;
 
         for (int i = 0; i < ext.Count - 1; i++)
             for (int j = 0; j < ext.Count - 1; j++)
@@ -204,7 +206,8 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
                 float x0 = ext[i] + h, x1 = ext[i + 1] - h;
                 float z0 = ext[j] + h, z1 = ext[j + 1] - h;
                 bool outer = i == 0 || j == 0 || i == ext.Count - 2 || j == ext.Count - 2;
-                BuildBlock(x0, x1, z0, z1, outer);
+                if (i == hospI && j == hospJ) BuildHospital(x0, x1, z0, z1, bayNorth ? -1f : 1f);
+                else BuildBlock(x0, x1, z0, z1, outer);
             }
     }
 
@@ -226,6 +229,40 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
                 if (!outer && rng.NextDouble() < 0.14) { BuildPark(lx, lz, lw, ld); continue; }
                 BuildBuilding(lx, lz, lw - 2f, ld - 2f, outer);
             }
+    }
+
+    // roadSide: +1 / -1 = the bay road is on the +Z / -Z side of this block
+    void BuildHospital(float x0, float x1, float z0, float z1, float roadSide)
+    {
+        float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f;
+        float w = x1 - x0, d = z1 - z0;
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "Pavement", new Vector3(cx, 0.07f, cz), new Vector3(w, 0.14f, d), Pavement);
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "Kerb", new Vector3(cx, 0.065f, cz), new Vector3(w + 0.12f, 0.13f, d + 0.12f), Kerb);
+
+        Color white = new Color(0.94f, 0.95f, 0.96f), red = new Color(0.85f, 0.1f, 0.1f), glass = new Color(0.25f, 0.4f, 0.5f);
+        float bw = w - 10f, bd = d - 10f, hgt = 16f;
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "Hospital", new Vector3(cx, hgt * 0.5f, cz), new Vector3(bw, hgt, bd), white);
+        for (int f = 0; f < 4; f++)
+            SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "Windows", new Vector3(cx, 2f + f * 3.4f, cz), new Vector3(bw + 0.06f, 1.2f, bd + 0.06f), glass);
+        float fz = cz + roadSide * (bd * 0.5f + 0.1f);
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "CrossV", new Vector3(cx, hgt - 3f, fz), new Vector3(1.6f, 5f, 0.12f), red);
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "CrossH", new Vector3(cx, hgt - 3f, fz), new Vector3(5f, 1.6f, 0.12f), red);
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "RoofCrossV", new Vector3(cx, hgt + 0.05f, cz), new Vector3(2f, 0.1f, 7f), red);
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "RoofCrossH", new Vector3(cx, hgt + 0.05f, cz), new Vector3(7f, 0.1f, 2f), red);
+
+        // drop-off bay on the road, with a red-cross sign on the pavement beside it
+        Vector3 bay = grid.BayPos(grid.HospitalA, grid.HospitalB);
+        SignalPrims.Bay(staticRoot, bay, SignalCityGrid.DirVec(SignalCityGrid.DirFromStep(grid.HospitalB - grid.HospitalA)), grid.laneOffset * 2f - 0.4f, red);
+        float roadZ = grid.coords[grid.HospitalA.y];
+        Vector3 sign = new Vector3(bay.x, 0f, roadZ - roadSide * (grid.HalfRoad + 1.5f));
+        SignalPrims.Prim(PrimitiveType.Cylinder, staticRoot, "SignPole", sign + Vector3.up * 1.8f, new Vector3(0.15f, 1.8f, 0.15f), PoleCol);
+        // panel faces along the road so drivers see it coming
+        SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "Sign", sign + Vector3.up * 4.1f, new Vector3(0.12f, 2.2f, 2.2f), white);
+        foreach (float sx in new[] { -0.08f, 0.08f })
+        {
+            SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "SignCrossV", sign + new Vector3(sx, 4.1f, 0f), new Vector3(0.06f, 1.6f, 0.5f), red);
+            SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "SignCrossH", sign + new Vector3(sx, 4.1f, 0f), new Vector3(0.06f, 0.5f, 1.6f), red);
+        }
     }
 
     static readonly Color[] Facades =
@@ -359,23 +396,6 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         return root;
     }
 
-    Transform BuildFinishGate()
-    {
-        var root = new GameObject("FinishGate").transform;
-        float hw = grid.HalfRoad + 0.8f;
-        Color yellow = new Color(1f, 0.8f, 0.1f);
-        SignalPrims.Prim(PrimitiveType.Cube, root, "PostL", new Vector3(-hw, 3.2f, 0f), new Vector3(0.5f, 6.4f, 0.5f), yellow);
-        SignalPrims.Prim(PrimitiveType.Cube, root, "PostR", new Vector3(hw, 3.2f, 0f), new Vector3(0.5f, 6.4f, 0.5f), yellow);
-        int cells = 12;
-        float span = hw * 2f, cw = span / cells;
-        for (int i = 0; i < cells; i++)
-            for (int row = 0; row < 2; row++)
-                SignalPrims.Prim(PrimitiveType.Cube, root, "Banner", new Vector3(-hw + cw * (i + 0.5f), 5.7f + row * 0.6f, 0f),
-                                 new Vector3(cw, 0.6f, 0.2f), (i + row) % 2 == 0 ? Color.black : Color.white);
-        root.gameObject.SetActive(false);
-        return root;
-    }
-
     // ------------------------------------------------------------------ player, camera, light
 
     TownCarController BuildPlayerCar(Vector3 start)
@@ -390,8 +410,13 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         col.center = new Vector3(0f, 0.7f, 0f);
         col.size = new Vector3(1.7f, 1.3f, 3.6f);
 
-        Color body = new Color(0.18f, 0.42f, 0.95f);
+        // ambulance: white with a red stripe and a roof light bar (flashed by the mission manager)
+        Color body = new Color(0.95f, 0.95f, 0.97f), red = new Color(0.85f, 0.1f, 0.1f);
         SignalPrims.Prim(PrimitiveType.Cube, go.transform, "Body", new Vector3(0f, 0.7f, 0f), new Vector3(1.6f, 0.8f, 3.4f), body);
+        SignalPrims.Prim(PrimitiveType.Cube, go.transform, "StripeL", new Vector3(-0.81f, 0.75f, 0f), new Vector3(0.03f, 0.22f, 3.4f), red);
+        SignalPrims.Prim(PrimitiveType.Cube, go.transform, "StripeR", new Vector3(0.81f, 0.75f, 0f), new Vector3(0.03f, 0.22f, 3.4f), red);
+        SignalPrims.PrimMat(PrimitiveType.Cube, go.transform, "SirenA", new Vector3(-0.35f, 1.68f, 0.3f), new Vector3(0.5f, 0.18f, 0.3f), SignalPrims.SirenOff);
+        SignalPrims.PrimMat(PrimitiveType.Cube, go.transform, "SirenB", new Vector3(0.35f, 1.68f, 0.3f), new Vector3(0.5f, 0.18f, 0.3f), SignalPrims.SirenOff);
         SignalPrims.Prim(PrimitiveType.Cube, go.transform, "Cabin", new Vector3(0f, 1.3f, -0.3f), new Vector3(1.4f, 0.6f, 2f), new Color(0.16f, 0.2f, 0.28f));
         foreach (float sx in new[] { -1f, 1f })
             foreach (float sz in new[] { -1.2f, 1.2f })

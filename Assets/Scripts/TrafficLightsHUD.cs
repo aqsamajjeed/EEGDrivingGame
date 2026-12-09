@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Level 3 UI: menu, in-game HUD (stats, signal repeater, minimap, turn instruction, warnings) and results.
+// Level 3 (Ambulance Run) UI: menu, in-game HUD (patient, signal repeater, minimap, turn instruction, warnings) and results.
 // Everything is drawn in a virtual 1080-pixel-high canvas so it scales with the window.
 public class TrafficLightsHUD : MonoBehaviour
 {
@@ -128,7 +128,7 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.Space(14f);
         if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(54f))) LoadLevel(1);
         GUILayout.Space(14f);
-        if (GUILayout.Button("LEVEL 3 - TRAFFIC LIGHTS", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
+        if (GUILayout.Button("LEVEL 3 - AMBULANCE RUN", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
 
         GUILayout.Space(26f);
         if (!confirmClear)
@@ -156,16 +156,17 @@ public class TrafficLightsHUD : MonoBehaviour
         float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Box(r, PanelCol);
-        WelcomeScreen.LevelHeader(r, 2, 100f, "LEVEL 3 - TRAFFIC LIGHTS");
+        WelcomeScreen.LevelHeader(r, 2, 100f, "LEVEL 3 - AMBULANCE RUN");
         var lvlBtn = WelcomeScreen.LevelButton(2, button);
         var lvlGo = WelcomeScreen.LevelButtonSolid(2, button);
 
         GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
         GUILayout.Space(94f); // title is drawn in the header band
-        GUILayout.Label("Follow the yellow arrow through the city and cross every intersection on your route before time runs out.\n" +
-            "<b><color=#6dff8a>Green</color></b> = go     <b><color=#ffc53d>Amber</color></b> = stop if you safely can     " +
-            "<b><color=#ff5a5a>Red</color></b> = stop.   Running a red costs time - and a crash after a red fails the mission.\n" +
-            "Give way to pedestrians on zebra crossings and to ambulances with flashing lights. Watch for cars running red lights.", small);
+        GUILayout.Label("You drive an ambulance. Follow the arrow to the crash site, stop in the yellow bay to pick up the patient, " +
+            "then rush them to the hospital's red bay. Get every patient there alive.\n" +
+            "The patient's condition drops every second - and more with harsh braking, crashes, leaving the road and illegal reds.\n" +
+            "<b>Siren off</b> (no patient): red = stop.   <b>Siren on</b> (patient on board): you may cross a red, but only slowly.\n" +
+            "Give way to pedestrians and fire engines. Watch for cars running red lights.", small);
         GUILayout.Space(14f);
 
         GUILayout.Label("Difficulty", value, GUILayout.Height(40f));
@@ -176,12 +177,12 @@ public class TrafficLightsHUD : MonoBehaviour
         var st = gm.Settings;
         GUILayout.Space(8f);
         GUILayout.Label(
-            "Intersections <b>" + st.intersections + "</b>     Time <b>" + st.TimeLimit.ToString("0") + " s</b>     Amber <b>" +
-            st.amberDuration.ToString("0.0") + " s</b>     Signals visible <b>" + st.lightVisibilityDistance.ToString("0") + " m</b>\n" +
-            "Red penalty <b>-" + st.redPenaltySeconds.ToString("0") + " s</b>  (allowed " + st.maxRedViolations + ")     Collisions allowed <b>" +
-            st.maxCollisions + "</b>     Traffic <b>" + st.trafficCars + "</b> cars\n" +
+            "Patients <b>" + st.calls + "</b>     Condition loss <b>" + st.drainWaiting.ToString("0.00") + " / " + st.drainOnBoard.ToString("0.00") +
+            " %/s</b> (waiting / on board)     Siren red limit <b>" + st.sirenMaxKmh.ToString("0") + " km/h</b>\n" +
+            "Amber <b>" + st.amberDuration.ToString("0.0") + " s</b>     Signals visible <b>" + st.lightVisibilityDistance.ToString("0") + " m</b>     Reds allowed <b>" +
+            st.maxRedViolations + "</b>     Collisions allowed <b>" + st.maxCollisions + "</b>     Traffic <b>" + st.trafficCars + "</b> cars\n" +
             "Pedestrians <b>" + Pct(st.pedestrianFrequency) + "</b>     Red-runners <b>" + Pct(st.sideTrafficAggression) +
-            "</b>     Ambulances <b>" + Pct(st.emergencyChance) + "</b>     Surprise ambers <b>" + Pct(st.amberTriggerChance) + "</b>", small);
+            "</b>     Fire engines <b>" + Pct(st.emergencyChance) + "</b>     Surprise ambers <b>" + Pct(st.amberTriggerChance) + "</b>", small);
 
         GUILayout.Space(26f);
         if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(60f))) { gm.showLevelDetail = false; }
@@ -209,16 +210,28 @@ public class TrafficLightsHUD : MonoBehaviour
         Box(r, PanelCol);
         float x = r.x + 20f, y = r.y + 12f, lw = 190f, vw = r.width - 40f - lw;
 
-        string timeCol = gm.TimeLeft < 15f ? "#ff5a5a" : "#ffffff";
-        Row(x, ref y, lw, vw, rowH, "TIME LEFT", "<color=" + timeCol + ">" + gm.TimeLeft.ToString("0.0") + " s</color>");
-        Row(x, ref y, lw, vw, rowH, "INTERSECTIONS", gm.IntersectionsCrossed + " / " + st.intersections);
-        string next = gm.HasTarget ? gm.NextTurn + "  <size=22>in " + gm.DistToTarget.ToString("0") + " m</size>" : "-";
-        Row(x, ref y, lw, vw, rowH, "NEXT", "<color=#ffd166>" + next + "</color>");
+        float cond = gm.Condition;
+        string condCol = cond < 25f ? "#ff5a5a" : cond < 50f ? "#ffb347" : "#6dff8a";
+        Row(x, ref y, lw, vw, rowH, "PATIENT", "<color=" + condCol + ">" + cond.ToString("0") + " %</color>  <size=20>" +
+            (gm.PatientOnBoard ? "on board" : "waiting") + "</size>");
+        Box(new Rect(x, y - 4f, r.width - 40f, 8f), new Color(1f, 1f, 1f, 0.15f));
+        Box(new Rect(x, y - 4f, (r.width - 40f) * cond / 100f, 8f), cond < 25f ? new Color(1f, 0.35f, 0.35f) : cond < 50f ? new Color(1f, 0.7f, 0.28f) : new Color(0.43f, 1f, 0.54f));
+        Row(x, ref y, lw, vw, rowH, "CALL", Mathf.Min(gm.CallIndex + 1, st.calls) + " / " + st.calls);
+        string task = !gm.HasSite ? "-" : (gm.PatientOnBoard ? "Hospital" : "Crash site") + "  <size=22>" + gm.DistToSite.ToString("0") + " m</size>";
+        Row(x, ref y, lw, vw, rowH, "GO TO", "<color=#ffd166>" + task + "</color>");
         string redCol = gm.RedViolations > st.maxRedViolations - 1 && gm.RedViolations > 0 ? "#ff5a5a" : gm.RedViolations > 0 ? "#ffb347" : "#6dff8a";
         Row(x, ref y, lw, vw, rowH, "RED LIGHTS", "<color=" + redCol + ">" + gm.RedViolations + "</color>  <size=20>allowed " + st.maxRedViolations + "</size>");
         string colCol = gm.Collisions > 0 ? "#ffb347" : "#6dff8a";
         Row(x, ref y, lw, vw, rowH, "COLLISIONS", "<color=" + colCol + ">" + gm.Collisions + "</color>  <size=20>allowed " + st.maxCollisions + "</size>");
-        Row(x, ref y, lw, vw, rowH, "PENALTY", gm.TimePenalty > 0f ? "<color=#ff5a5a>-" + gm.TimePenalty.ToString("0") + " s</color>" : "0 s");
+        Row(x, ref y, lw, vw, rowH, "SIREN", gm.PatientOnBoard ? "<color=#7fd4ff>ON</color>  <size=20>red: max " + st.sirenMaxKmh.ToString("0") + " km/h</size>" : "off");
+
+        if (gm.SiteStopProgress > 0f)
+        {
+            Rect pr = new Rect(W * 0.5f - 250f, H * 0.62f, 500f, 64f);
+            Box(pr, PanelCol);
+            Box(new Rect(pr.x + 10f, pr.yMax - 16f, (pr.width - 20f) * gm.SiteStopProgress, 8f), Accent);
+            GUI.Label(new Rect(pr.x, pr.y, pr.width, pr.height - 14f), gm.PatientOnBoard ? "Handing over the patient..." : "Loading the patient...", smallCenter);
+        }
 
         // speed
         Rect sr = new Rect(24f, H - 130f, 240f, 106f);
@@ -270,11 +283,17 @@ public class TrafficLightsHUD : MonoBehaviour
 
     void DrawInstruction(TrafficLightsMissionManager gm, float W)
     {
-        if (!gm.HasTarget || gm.DistToTarget > 90f) return;
-        string turn = gm.NextTurn;
-        bool last = gm.TargetIndex == gm.Route.Count - 2;
-        string text = turn == "STRAIGHT" ? "GO STRAIGHT" : turn == "U-TURN" ? "U-TURN" : "TURN " + turn;
-        if (last) text += "  -  FINISH";
+        string text;
+        if (gm.HasTarget)
+        {
+            if (gm.DistToTarget > 90f) return;
+            string turn = gm.NextTurn;
+            text = turn == "STRAIGHT" ? "GO STRAIGHT" : turn == "U-TURN" ? "U-TURN" : "TURN " + turn;
+            if (gm.TargetIndex == gm.Route.Count - 2) text += gm.PatientOnBoard ? "  -  HOSPITAL" : "  -  CRASH SITE";
+        }
+        else if (gm.HasSite && gm.DistToSite < 80f)
+            text = gm.PatientOnBoard ? "STOP IN THE RED BAY" : "STOP IN THE YELLOW BAY";
+        else return;
         Rect r = new Rect(W * 0.5f - 300f, H - 120f, 600f, 76f);
         Box(r, PanelCol);
         var old = bigCenter.normal.textColor;
@@ -291,7 +310,7 @@ public class TrafficLightsHUD : MonoBehaviour
             bool blink = Mathf.Repeat(Time.time, 0.5f) < 0.25f;
             Rect r = new Rect(W * 0.5f - 330f, y, 660f, 56f);
             Box(r, blink ? new Color(0.75f, 0.08f, 0.08f, 0.85f) : new Color(0.1f, 0.2f, 0.75f, 0.85f));
-            GUI.Label(r, "AMBULANCE  -  GIVE WAY", bigCenter);
+            GUI.Label(r, "FIRE ENGINE  -  GIVE WAY", bigCenter);
             y += 66f;
         }
         if (gm.PedestrianWarning)
@@ -326,13 +345,21 @@ public class TrafficLightsHUD : MonoBehaviour
         {
             for (int i = Mathf.Max(0, gm.TargetIndex - 1); i < route.Count - 1; i++)
             {
+                if (!g.InGrid(route[i])) continue;
                 Vector3 a = g.NodePos(route[i]), b = g.NodePos(route[i + 1]);
                 Line(cx + a.x * scale, cy - a.z * scale, cx + b.x * scale, cy - b.z * scale, 7f, new Color(1f, 0.82f, 0.3f, 0.95f));
             }
             Vector3 t = g.NodePos(gm.TargetNode);
             Box(new Rect(cx + t.x * scale - 8f, cy - t.z * scale - 8f, 16f, 16f), new Color(1f, 0.45f, 0.1f));
-            Vector3 fin = g.NodePos(route[route.Count - 2]);
-            Box(new Rect(cx + fin.x * scale - 6f, cy - fin.z * scale - 6f, 12f, 12f), Color.white);
+        }
+        Vector3 hb = g.BayPos(g.HospitalA, g.HospitalB);
+        Box(new Rect(cx + hb.x * scale - 9f, cy - hb.z * scale - 9f, 18f, 18f), Color.white);
+        Box(new Rect(cx + hb.x * scale - 2f, cy - hb.z * scale - 7f, 4f, 14f), new Color(0.85f, 0.1f, 0.1f));
+        Box(new Rect(cx + hb.x * scale - 7f, cy - hb.z * scale - 2f, 14f, 4f), new Color(0.85f, 0.1f, 0.1f));
+        if (gm.HasSite && !gm.PatientOnBoard)
+        {
+            bool blink = Mathf.Repeat(Time.time, 0.6f) < 0.3f;
+            Circle(new Rect(cx + gm.SitePos.x * scale - 10f, cy - gm.SitePos.z * scale - 10f, 20f, 20f), blink ? new Color(1f, 0.85f, 0.1f) : new Color(1f, 0.25f, 0.2f));
         }
 
         Vector3 p = gm.Player.transform.position;
@@ -341,7 +368,7 @@ public class TrafficLightsHUD : MonoBehaviour
         float py = Mathf.Clamp(cy - p.z * scale, r.y + 6f, r.yMax - 6f);
         Circle(new Rect(px - 9f, py - 9f, 18f, 18f), new Color(0.2f, 0.85f, 1f));
         Circle(new Rect(px + f.x * 14f - 4f, py - f.z * 14f - 4f, 8f, 8f), new Color(0.2f, 0.85f, 1f));
-        GUI.Label(new Rect(r.x, r.yMax + 2f, size, 26f), "N  up     <color=#ffd166>route</color>     <color=#ff8a3a>next</color>", smallCenter);
+        GUI.Label(new Rect(r.x, r.yMax + 2f, size, 26f), "<color=#ffd166>route</color>   <color=#ff8a3a>next turn</color>   <color=#ff5a3a>crash</color>   hospital", smallCenter);
     }
 
     // axis-aligned line (all city roads are horizontal or vertical on the map)
@@ -357,7 +384,7 @@ public class TrafficLightsHUD : MonoBehaviour
     {
         int n = Mathf.Max(1, Mathf.CeilToInt(gm.CountdownLeft));
         GUI.Label(new Rect(0f, H * 0.32f, W, 220f), n.ToString(), huge);
-        GUI.Label(new Rect(0f, H * 0.32f + 210f, W, 40f), "First move: " + gm.NextTurn.ToLower() + " at the next light", subtitle);
+        GUI.Label(new Rect(0f, H * 0.32f + 210f, W, 40f), "Crash reported!  First move: " + gm.NextTurn.ToLower() + " at the next light", subtitle);
     }
 
     // ------------------------------------------------------------------ results
@@ -377,12 +404,17 @@ public class TrafficLightsHUD : MonoBehaviour
         foreach (var m in gm.OutcomeMessages) GUILayout.Label(m, subtitle);
         GUILayout.Space(18f);
 
+        string stars = gm.Success ? new string('*', gm.Stars) + new string('-', 3 - gm.Stars) : "";
+        string conds = "";
+        foreach (var c in gm.DeliveredConditions) conds += (conds.Length > 0 ? ", " : "") + c.ToString("0") + "%";
         GUILayout.Label(
-            "Intersections   <b>" + gm.IntersectionsCrossed + " / " + st.intersections + "</b>          Time   <b>" + gm.MissionTime.ToString("0.0") +
-            " s</b>  (-" + gm.TimePenalty.ToString("0") + " s penalty, limit " + st.TimeLimit.ToString("0") + " s)\n" +
-            "Red lights   <b>" + gm.RedViolations + "</b>          Amber: went <b>" + gm.AmberRuns + "</b> / stopped <b>" + gm.AmberStops +
-            "</b>          Collisions   <b>" + gm.Collisions + "</b>\n" +
-            "Pedestrians: gave way <b>" + gm.PedYields + "</b> / did not <b>" + gm.PedFailures + "</b>          Ambulances: gave way <b>" +
+            "Patients saved   <b>" + gm.DeliveredConditions.Count + " / " + st.calls + "</b>" +
+            (conds.Length > 0 ? "     Condition at hospital   <b>" + conds + "</b>" : "") +
+            (gm.Success ? "     Rating   <b><color=#ffd166>" + stars + "</color></b>" : "") + "\n" +
+            "Time   <b>" + gm.MissionTime.ToString("0.0") + " s</b>          Red lights   <b>" + gm.RedViolations + "</b>          Siren crossings   <b>" +
+            gm.SirenCrossings + "</b>          Collisions   <b>" + gm.Collisions + "</b>\n" +
+            "Amber: went <b>" + gm.AmberRuns + "</b> / stopped <b>" + gm.AmberStops + "</b>          Harsh braking   <b>" + gm.HarshBrakes + "</b>\n" +
+            "Pedestrians: gave way <b>" + gm.PedYields + "</b> / did not <b>" + gm.PedFailures + "</b>          Fire engines: gave way <b>" +
             gm.EvYields + "</b> / did not <b>" + gm.EvFailures + "</b>", small);
 
         if (showStats)
