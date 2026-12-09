@@ -66,6 +66,12 @@ public class TrafficLightsHUD : MonoBehaviour
         GUI.color = old;
     }
 
+    // rotate in the HUD's own (scaled) coordinates; GUIUtility.RotateAroundPivot ignores the scale and draws in the wrong place
+    void Rotate(float angle, Vector2 pivot)
+    {
+        GUI.matrix = GUI.matrix * Matrix4x4.Translate(pivot) * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, angle)) * Matrix4x4.Translate(-pivot);
+    }
+
     void Circle(Rect r, Color c)
     {
         var old = GUI.color;
@@ -293,11 +299,11 @@ public class TrafficLightsHUD : MonoBehaviour
         Color col = gm.PatientOnBoard ? new Color(0.3f, 1f, 0.5f) : new Color(1f, 0.3f, 0.25f);
         Circle(new Rect(c.x - 52f, c.y - 52f, 104f, 104f), PanelCol);
         var m = GUI.matrix;
-        GUIUtility.RotateAroundPivot(angle, c);
+        Rotate(angle, c);
         Box(new Rect(c.x - 6f, c.y - 18f, 12f, 52f), col);
-        GUIUtility.RotateAroundPivot(45f, new Vector2(c.x, c.y - 34f));
+        Rotate(45f, new Vector2(c.x, c.y - 34f));
         Box(new Rect(c.x - 6f, c.y - 36f, 12f, 30f), col);
-        GUIUtility.RotateAroundPivot(-90f, new Vector2(c.x, c.y - 34f));
+        Rotate(-90f, new Vector2(c.x, c.y - 34f));
         Box(new Rect(c.x - 6f, c.y - 36f, 12f, 30f), col);
         GUI.matrix = m;
         GUI.Label(new Rect(c.x - 150f, c.y + 54f, 300f, 30f), (gm.PatientOnBoard ? "Hospital  " : "Crash site  ") + gm.DistToSite.ToString("0") + " m", smallCenter);
@@ -342,8 +348,12 @@ public class TrafficLightsHUD : MonoBehaviour
         Rect r = new Rect(W - size - 24f, 24f, size, size);
         Box(r, PanelCol);
         float ext = g.Max + g.HalfRoad + 25f;
-        float scale = size * 0.5f / ext;
+        float scale = size * 0.5f / (ext * 1.42f); // shrunk so the rotated city still fits the panel
         float cx = r.x + size * 0.5f, cy = r.y + size * 0.5f;
+        // heading-up map: turn the whole map so the van always points up and left on the map is left on the road
+        float yaw = gm.Player.transform.eulerAngles.y;
+        var m = GUI.matrix;
+        Rotate(-yaw, new Vector2(cx, cy));
 
         Color road = new Color(0.45f, 0.48f, 0.52f, 0.9f);
         for (int i = 0; i < g.count; i++)
@@ -369,7 +379,12 @@ public class TrafficLightsHUD : MonoBehaviour
         float py = Mathf.Clamp(cy - p.z * scale, r.y + 6f, r.yMax - 6f);
         Circle(new Rect(px - 9f, py - 9f, 18f, 18f), new Color(0.2f, 0.85f, 1f));
         Circle(new Rect(px + f.x * 14f - 4f, py - f.z * 14f - 4f, 8f, 8f), new Color(0.2f, 0.85f, 1f));
-        GUI.Label(new Rect(r.x, r.yMax + 2f, size, 26f), "N  up     <color=#ff5a3a>crash</color>     hospital", smallCenter);
+        GUI.matrix = m;
+
+        // north marker on the panel edge, turning with the map
+        float a = -yaw * Mathf.Deg2Rad, nr = size * 0.5f - 16f;
+        GUI.Label(new Rect(cx + Mathf.Sin(a) * nr - 15f, cy - Mathf.Cos(a) * nr - 15f, 30f, 30f), "<b><color=#ff8a8a>N</color></b>", smallCenter);
+        GUI.Label(new Rect(r.x, r.yMax + 2f, size, 26f), "your heading = up     <color=#ff5a3a>crash</color>     hospital", smallCenter);
     }
 
     // axis-aligned line (all city roads are horizontal or vertical on the map)
