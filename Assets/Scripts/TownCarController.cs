@@ -25,7 +25,7 @@ public class TownCarController : MonoBehaviour
     public float hardBrakeDamagePerSecond = 14f;
     public float offRoadDamagePerSecond = 14f;
     public float damageTickCooldown = 0.4f;
-    public float poleDamageScale = 1.8f; // trees and lamp posts hurt more than a building wall
+    public float poleDamageScale = 0.35f; // trees/lamp posts: ~6 damage at 20 km/h, ~20 at 40, drop (30) from ~55 km/h
 
     static readonly Vector2 HalfSize = new Vector2(0.95f, 1.95f);      // this van, x = half width, y = half length
     static readonly Vector2 TrafficHalf = new Vector2(0.85f, 1.75f);   // traffic vans
@@ -190,7 +190,6 @@ public class TownCarController : MonoBehaviour
             float sz = i < 4 ? (i < 2 ? -1f : 1f) : (i < 6 ? 0f : i == 6 ? -1f : 1f);
             Vector3 c = p + rot * new Vector3(sx * HalfSize.x, 0f, sz * HalfSize.y);
             if (InAny(Obstacles, c)) return "building_hit";
-            if (InAny(Poles, c)) return "pole_tree_hit";
             foreach (var t in Traffic)
             {
                 if (t == null || !t.gameObject.activeSelf) continue;
@@ -198,8 +197,14 @@ public class TownCarController : MonoBehaviour
                 if (Mathf.Abs(l.x) < TrafficHalf.x && Mathf.Abs(l.z) < TrafficHalf.y) return "traffic_collision";
             }
         }
-        // A traffic van's corner poking into our side.
         Quaternion inv = Quaternion.Inverse(rot);
+        // Trunks and poles are thinner than the gap between sample points, so test them against the whole footprint.
+        foreach (var b in Poles)
+        {
+            Vector3 l = inv * (b.center - p);
+            if (Mathf.Abs(l.x) < HalfSize.x + b.extents.x && Mathf.Abs(l.z) < HalfSize.y + b.extents.z) return "pole_tree_hit";
+        }
+        // A traffic van's corner poking into our side.
         foreach (var t in Traffic)
         {
             if (t == null || !t.gameObject.activeSelf) continue;
