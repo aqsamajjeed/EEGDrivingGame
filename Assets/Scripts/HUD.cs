@@ -28,7 +28,7 @@ public class HUD : MonoBehaviour
     }
     readonly Toast[] toasts = new Toast[ToastPoolSize];
     int nextToast, toastSequence, seenOvertakes = -1, seenSlowOvertakes = -1;
-    bool showStats, confirmClear;
+    bool confirmClear;
     float confirmClearUntil, clearStatusUntil;
     string clearStatus = "";
 
@@ -79,7 +79,6 @@ public class HUD : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
         float W = Screen.width / s;
 
-        if (gm.Phase != GamePhase.Finished) showStats = false;
         if (gm.Phase != GamePhase.Menu) { confirmClear = false; clearStatus = ""; }
 
         switch (gm.Phase)
@@ -300,44 +299,9 @@ public class HUD : MonoBehaviour
     void DrawResults(GameManager gm, float W)
     {
         var st = gm.Settings;
-        float pw = 940f, ph = showStats ? 900f : 520f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Panel(r);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        string head = gm.Success ? "<color=#6dff8a>MISSION COMPLETE</color>"
-                    : gm.OutcomeCode == "aborted" ? "MISSION ABORTED"
-                    : "<color=#ff5a5a>MISSION FAILED</color>";
-        GUILayout.Label(head, title);
-        GUILayout.Space(8f);
-        foreach (var m in gm.OutcomeMessages) GUILayout.Label(m, text);
-        GUILayout.Space(16f);
-        GUILayout.Label($"OVERTAKES   {gm.Overtakes} / {st.requiredOvertakes}" +
-                        $"      TIME   {gm.MissionTime:0.0} / {st.timeLimit:0} s" +
-                        $"      COLLISIONS   {gm.Collisions} / {st.maxCollisions}", text);
-
-        if (showStats)
-        {
-            GUILayout.Space(18f);
-            GUILayout.Label("STATS", text);
-            GUILayout.Label(
-                $"Overtakes too slow:  {gm.OvertakesTooSlow}\n" +
-                $"Time at {st.minOvertakeSpeed:0}+ km/h:  {gm.SpeedCompliance * 100f:0}%\n" +
-                $"Average speed:  {gm.AverageSpeedKmh:0} km/h\n" +
-                $"Lane changes:  {gm.LaneChanges}     Barrier contacts:  {gm.BarrierContacts}\n" +
-                $"Traffic lane changes:  {gm.TrafficLaneChanges}     Difficulty changes:  {gm.DifficultyChanges}\n" +
-                $"Difficulty:  {st.label}     Attempt:  {gm.Attempt}     Checkpoint:  {(gm.ReachedCheckpoint ? "yes" : "no")}", textSmall);
-            if (gm.Telemetry != null && gm.Telemetry.HasSession)
-                GUILayout.Label("Session: " + gm.Telemetry.SessionId, textSmall);
-        }
-
-        GUILayout.FlexibleSpace();
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Retry  (R)", button, GUILayout.Height(70f))) gm.StartMission();
-        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(70f))) gm.BackToLevel();
-        if (GUILayout.Button(showStats ? "Back" : "Stats", button, GUILayout.Height(70f))) showStats = !showStats;
-        if (GUILayout.Button("Open data  (O)", button, GUILayout.Height(70f))) gm.OpenDataFolder();
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
+        WelcomeScreen.Results(W, H, 0, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
+            new[] { "Overtakes", gm.Overtakes + " / " + st.requiredOvertakes, "Time", gm.MissionTime.ToString("0.0") + " s",
+                    "Collisions", gm.Collisions.ToString(), "Difficulty", st.label },
+            gm.StartMission, gm.BackToLevel, gm.OpenDataFolder);
     }
 }

@@ -174,19 +174,7 @@ public static class WelcomeScreen
     public static int LevelDetail(float W, float H, int level, string title, string goal, string[] rules,
                                   int difficulty, string[] stats, string controls, Action onBack, Action onStart)
     {
-        EnsureStyles();
-        if (goalStyle == null)
-        {
-            goalStyle = new GUIStyle(GUI.skin.label) { fontSize = 26, richText = true, wordWrap = true, alignment = TextAnchor.MiddleCenter };
-            goalStyle.normal.textColor = Color.white;
-            sectionStyle = new GUIStyle(kicker) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
-            ruleStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, richText = true, wordWrap = true, alignment = TextAnchor.MiddleLeft };
-            ruleStyle.normal.textColor = new Color(0.86f, 0.89f, 0.94f);
-            statValue = new GUIStyle(kicker) { fontSize = 34 };
-            statValue.normal.textColor = Color.white;
-            statLabel = new GUIStyle(hint) { fontSize = 17 };
-            detailButton = new GUIStyle(GUI.skin.button) { fontSize = 28, fontStyle = FontStyle.Bold };
-        }
+        DetailStyles();
         Color c = CardCols[level];
 
         float pw = Mathf.Min(1000f, W - 40f), pad = 50f, iw = pw - pad * 2f;
@@ -240,5 +228,65 @@ public static class WelcomeScreen
         sectionStyle.normal.textColor = old;
         Box(new Rect(x, y + 32f, w, 2f), new Color(c.r, c.g, c.b, 0.45f));
         y += 44f;
+    }
+
+    static void DetailStyles()
+    {
+        EnsureStyles();
+        if (goalStyle != null) return;
+        goalStyle = new GUIStyle(GUI.skin.label) { fontSize = 26, richText = true, wordWrap = true, alignment = TextAnchor.MiddleCenter };
+        goalStyle.normal.textColor = Color.white;
+        sectionStyle = new GUIStyle(kicker) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
+        ruleStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, richText = true, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+        ruleStyle.normal.textColor = new Color(0.86f, 0.89f, 0.94f);
+        statValue = new GUIStyle(kicker) { fontSize = 34 };
+        statValue.normal.textColor = Color.white;
+        statLabel = new GUIStyle(hint) { fontSize = 17 };
+        detailButton = new GUIStyle(GUI.skin.button) { fontSize = 28, fontStyle = FontStyle.Bold };
+        resultTitle = new GUIStyle(kicker) { fontSize = 46, wordWrap = false, clipping = TextClipping.Overflow };
+        resultTitle.normal.textColor = Ink;
+    }
+
+    static GUIStyle resultTitle;
+
+    // Shared results screen: outcome banner, the reason (failures only), key numbers, Retry / Menu / Open data.
+    // outcome: 0 = complete, 1 = failed, 2 = aborted. stats = label, value, label, value ...
+    public static void Results(float W, float H, int level, int outcome, string reason, string[] stats,
+                               Action onRetry, Action onMenu, Action onOpenData)
+    {
+        DetailStyles();
+        Color c = CardCols[level];
+        Color band = outcome == 0 ? new Color(0.30f, 0.85f, 0.45f) : outcome == 1 ? new Color(0.95f, 0.32f, 0.30f) : new Color(0.6f, 0.62f, 0.66f);
+        string title = outcome == 0 ? "MISSION COMPLETE" : outcome == 1 ? "MISSION FAILED" : "MISSION ABORTED";
+        bool hasReason = outcome == 1 && !string.IsNullOrEmpty(reason);
+
+        float pw = Mathf.Min(900f, W - 40f), pad = 50f, iw = pw - pad * 2f, gap = 16f;
+        float ph = 100f + 30f + (hasReason ? 80f : 0f) + 110f + 40f + 80f + 20f + 34f + 20f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Box(r, new Color(0.05f, 0.06f, 0.08f, 0.92f));
+        Box(new Rect(r.x, r.y, pw, 100f), band);
+        GUI.Label(new Rect(r.x, r.y, pw, 100f), title, resultTitle);
+        float x = r.x + pad, y = r.y + 130f;
+
+        if (hasReason) { GUI.Label(new Rect(x, y, iw, 70f), reason, goalStyle); y += 80f; }
+
+        int n = stats.Length / 2;
+        float tw = (iw - gap * (n - 1)) / Mathf.Max(1, n);
+        for (int k = 0; k < n; k++)
+        {
+            Rect t = new Rect(x + k * (tw + gap), y, tw, 110f);
+            Box(t, new Color(1f, 1f, 1f, 0.06f));
+            Box(new Rect(t.x, t.y, t.width, 3f), c);
+            GUI.Label(new Rect(t.x, t.y + 12f, t.width, 56f), stats[k * 2 + 1], statValue);
+            GUI.Label(new Rect(t.x, t.y + 70f, t.width, 30f), stats[k * 2].ToUpperInvariant(), statLabel);
+        }
+        y += 110f + 40f;
+
+        float bw = (iw - gap * 2f) / 3f;
+        if (GUI.Button(new Rect(x, y, bw, 80f), "RETRY   (R)", LevelButtonSolid(level, detailButton))) onRetry();
+        if (GUI.Button(new Rect(x + bw + gap, y, bw, 80f), "MENU   (M)", LevelButton(level, detailButton))) onMenu();
+        if (GUI.Button(new Rect(x + (bw + gap) * 2f, y, bw, 80f), "DATA   (O)", LevelButton(level, detailButton))) onOpenData();
+        y += 80f + 20f;
+        GUI.Label(new Rect(r.x, y, pw, 34f), "Your drive is saved automatically", statLabel);
     }
 }

@@ -7,7 +7,7 @@ public class TownHUD : MonoBehaviour
 
     GUIStyle text, textSmall, textSmallCenter, textBigCenter, textHuge, title, button, field, center, mapLabelStyle;
     Texture2D panelTex, whiteTex, circleTex;
-    bool showStats, confirmClear;
+    bool confirmClear;
     float confirmClearUntil, clearStatusUntil;
     string clearStatus = "";
 
@@ -93,7 +93,6 @@ public class TownHUD : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
         float W = Screen.width / s;
 
-        if (gm.Phase != TownMissionManager.TownPhase.Finished) showStats = false;
         if (gm.Phase != TownMissionManager.TownPhase.Menu) { confirmClear = false; clearStatus = ""; }
 
         switch (gm.Phase)
@@ -381,39 +380,9 @@ public class TownHUD : MonoBehaviour
 
     void DrawResults(TownMissionManager gm, float W)
     {
-        float pw = 940f, ph = showStats ? 900f : 520f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Panel(r);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        string head = gm.Success ? "<color=#6dff8a>MISSION COMPLETE</color>"
-                    : gm.OutcomeCode == "aborted" ? "MISSION ABORTED"
-                    : "<color=#ff5a5a>MISSION FAILED</color>";
-        GUILayout.Label(head, title);
-        GUILayout.Space(8f);
-        foreach (var m in gm.OutcomeMessages) GUILayout.Label(m, text);
-        GUILayout.Space(16f);
-        GUILayout.Label($"STARS   ⭐ {gm.StarsEarned} / {gm.Route.Count}      DELIVERED   {gm.Delivered} / {gm.Route.Count}      TIME   {gm.MissionTime:0.0} / {gm.timeLimit:0} s", text);
-
-        if (showStats)
-        {
-            GUILayout.Space(18f);
-            GUILayout.Label("STATS", text);
-            GUILayout.Label(
-                $"Difficulty:  {(gm.difficulty == 0 ? "Easy" : gm.difficulty == 1 ? "Medium" : "Hard")}\n" +
-                $"Fragility:  {gm.parcelFragility:0.0}     Order changes:  {(gm.orderChangeInterval > 0f ? "every " + gm.orderChangeInterval.ToString("0") + " s" : "off")}\n" +
-                $"Addresses shown at once:  {(gm.showAllAddresses ? "all" : "one")}", textSmall);
-            if (gm.Telemetry != null && gm.Telemetry.HasSession)
-                GUILayout.Label("Session: " + gm.Telemetry.SessionId, textSmall);
-        }
-
-        GUILayout.FlexibleSpace();
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Retry  (R)", button, GUILayout.Height(70f))) gm.StartMission();
-        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(70f))) gm.BackToLevel();
-        if (GUILayout.Button(showStats ? "Back" : "Stats", button, GUILayout.Height(70f))) showStats = !showStats;
-        if (GUILayout.Button("Open data  (O)", button, GUILayout.Height(70f))) gm.Telemetry?.OpenDataFolder();
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
+        WelcomeScreen.Results(W, H, 1, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
+            new[] { "Delivered", gm.Delivered + " / " + gm.Route.Count, "Time", gm.MissionTime.ToString("0.0") + " s",
+                    "Difficulty", gm.difficulty == 0 ? "Easy" : gm.difficulty == 1 ? "Medium" : "Hard" },
+            gm.StartMission, gm.BackToLevel, () => gm.Telemetry?.OpenDataFolder());
     }
 }

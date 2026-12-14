@@ -9,7 +9,7 @@ public class TrafficLightsHUD : MonoBehaviour
 
     GUIStyle label, value, small, smallCenter, bigCenter, huge, title, subtitle, button, field, speedStyle;
     Texture2D whiteTex, circleTex;
-    bool showStats, confirmClear;
+    bool confirmClear;
     float confirmClearUntil, clearStatusUntil;
     string clearStatus = "";
 
@@ -90,7 +90,6 @@ public class TrafficLightsHUD : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
         float W = Screen.width / s;
 
-        if (gm.CurrentPhase != TrafficLightsMissionManager.Phase.Finished) showStats = false;
         if (gm.CurrentPhase != TrafficLightsMissionManager.Phase.Menu) confirmClear = false;
 
         switch (gm.CurrentPhase)
@@ -384,51 +383,10 @@ public class TrafficLightsHUD : MonoBehaviour
 
     void DrawResults(TrafficLightsMissionManager gm, float W)
     {
-        var st = gm.Settings;
-        float pw = Mathf.Min(1000f, W - 40f), ph = showStats ? 880f : 600f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Box(r, PanelCol);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 28f, pw - 80f, ph - 56f));
-        string head = gm.Success ? "<color=#6dff8a>MISSION COMPLETE</color>"
-                    : gm.OutcomeCode == "aborted" ? "MISSION ABORTED"
-                    : "<color=#ff5a5a>MISSION FAILED</color>";
-        GUILayout.Label(head, title, GUILayout.Height(76f));
-        foreach (var m in gm.OutcomeMessages) GUILayout.Label(m, subtitle);
-        GUILayout.Space(18f);
-
-        string stars = gm.Success ? new string('*', gm.Stars) + new string('-', 3 - gm.Stars) : "";
-        string conds = "";
-        foreach (var c in gm.DeliveredConditions) conds += (conds.Length > 0 ? ", " : "") + c.ToString("0") + "%";
-        GUILayout.Label(
-            "Patients saved   <b>" + gm.DeliveredConditions.Count + " / " + st.calls + "</b>" +
-            (conds.Length > 0 ? "     Condition at hospital   <b>" + conds + "</b>" : "") +
-            (gm.Success ? "     Rating   <b><color=#ffd166>" + stars + "</color></b>" : "") + "\n" +
-            "Time   <b>" + gm.MissionTime.ToString("0.0") + " s</b>          Red lights   <b>" + gm.RedViolations + "</b>          Siren crossings   <b>" +
-            gm.SirenCrossings + "</b>          Collisions   <b>" + gm.Collisions + "</b>\n" +
-            "Amber: went <b>" + gm.AmberRuns + "</b> / stopped <b>" + gm.AmberStops + "</b>          Harsh braking   <b>" + gm.HarshBrakes + "</b>\n" +
-            "Pedestrians: gave way <b>" + gm.PedYields + "</b> / did not <b>" + gm.PedFailures + "</b>          Fire engines: gave way <b>" +
-            gm.EvYields + "</b> / did not <b>" + gm.EvFailures + "</b>", small);
-
-        if (showStats)
-        {
-            GUILayout.Space(16f);
-            GUILayout.Label(
-                "Difficulty  <b>" + st.label + "</b>     Amber <b>" + st.amberDuration.ToString("0.0") + " s</b>     Green <b>" +
-                st.greenDuration.ToString("0") + " s</b>     All-red <b>" + st.allRedDuration.ToString("0.0") + " s</b>\n" +
-                "Near misses <b>" + gm.NearMisses + "</b>     Stops at red <b>" + gm.StopsAtRed +
-                "</b>     Surprise ambers <b>" + gm.AmberTriggers + "</b>", small);
-            if (gm.Telemetry != null && gm.Telemetry.HasSession)
-                GUILayout.Label("Data folder:  " + gm.Telemetry.SessionFolder, small);
-        }
-
-        GUILayout.FlexibleSpace();
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Retry  (R)", button, GUILayout.Height(68f))) gm.StartMission();
-        if (GUILayout.Button("Menu  (M)", button, GUILayout.Height(68f))) gm.BackToLevel();
-        if (GUILayout.Button(showStats ? "Hide stats" : "Stats", button, GUILayout.Height(68f))) showStats = !showStats;
-        if (GUILayout.Button("Open data  (O)", button, GUILayout.Height(68f)) && gm.Telemetry != null) gm.Telemetry.OpenDataFolder();
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
+        string rating = gm.Success ? new string('★', gm.Stars) + new string('☆', 3 - gm.Stars) : "-";
+        WelcomeScreen.Results(W, H, 2, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
+            new[] { "Patients saved", gm.DeliveredConditions.Count + " / " + gm.Settings.calls, "Rating", rating,
+                    "Time", gm.MissionTime.ToString("0.0") + " s", "Red lights", gm.RedViolations.ToString() },
+            gm.StartMission, gm.BackToLevel, () => { if (gm.Telemetry != null) gm.Telemetry.OpenDataFolder(); });
     }
 }
