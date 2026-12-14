@@ -22,7 +22,7 @@ public static class WelcomeScreen
     static Texture2D white;
 
     static readonly Color Accent = new Color(1f, 0.82f, 0.3f);
-    static readonly string[] Names = { "HIGHWAY\nOVERTAKE", "PARCEL\nDELIVERY", "TRAFFIC\nLIGHTS" };
+    static readonly string[] Names = { "HIGHWAY\nOVERTAKE", "PARCEL\nDELIVERY", "AMBULANCE\nRUN" };
     static readonly Color[] CardCols =
     {
         new Color(0.30f, 0.62f, 1f),
