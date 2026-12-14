@@ -175,6 +175,12 @@ public static class WelcomeScreen
                                   int difficulty, string[] stats, string controls, Action onBack, Action onStart)
     {
         DetailStyles();
+        var ev = Event.current;
+        if (ev.type == EventType.KeyDown && (ev.keyCode == KeyCode.LeftArrow || ev.keyCode == KeyCode.RightArrow))
+        {
+            difficulty = Mathf.Clamp(difficulty + (ev.keyCode == KeyCode.LeftArrow ? -1 : 1), 0, 2);
+            ev.Use();
+        }
         Color c = CardCols[level];
 
         float pw = Mathf.Min(1000f, W - 40f), pad = 50f, iw = pw - pad * 2f;
@@ -288,5 +294,44 @@ public static class WelcomeScreen
         if (GUI.Button(new Rect(x + (bw + gap) * 2f, y, bw, 80f), "DATA   (O)", LevelButton(level, detailButton))) onOpenData();
         y += 80f + 20f;
         GUI.Label(new Rect(r.x, y, pw, 34f), "Your drive is saved automatically", statLabel);
+    }
+
+    // ------------------------------------------------------------------ keyboard menu (level select)
+
+    public static int MenuFocus = -1; // highlighted level on the select screen; static so it survives scene loads
+    static int lastSelectFrame = -10, openedFrame;
+
+    // Up / Down move the highlight, Enter opens it. Call before drawing the select screen. Returns the level to open, or -1.
+    public static int LevelSelectKeys(int currentLevel)
+    {
+        if (MenuFocus < 0) MenuFocus = currentLevel;
+        if (lastSelectFrame < Time.frameCount - 1) openedFrame = Time.frameCount; // screen just appeared
+        lastSelectFrame = Time.frameCount;
+
+        var e = Event.current;
+        if (e.type != EventType.KeyDown) return -1;
+        bool enter = e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter;
+        if (GUIUtility.keyboardControl != 0) // typing the participant ID: Enter / Down leaves the field
+        {
+            if (enter || e.keyCode == KeyCode.DownArrow) { GUIUtility.keyboardControl = 0; e.Use(); }
+            return -1;
+        }
+        if (e.keyCode == KeyCode.UpArrow) { MenuFocus = (MenuFocus + 2) % 3; e.Use(); }
+        else if (e.keyCode == KeyCode.DownArrow) { MenuFocus = (MenuFocus + 1) % 3; e.Use(); }
+        else if (enter && Time.frameCount != openedFrame) { e.Use(); return MenuFocus; } // not the Enter that opened this screen
+        return -1;
+    }
+
+    // White frame around the level button just drawn (GUILayout), if it is the highlighted one.
+    public static void FocusFrame(int level)
+    {
+        if (level != MenuFocus || Event.current.type != EventType.Repaint) return;
+        EnsureStyles();
+        Rect b = GUILayoutUtility.GetLastRect();
+        float t = 4f;
+        Box(new Rect(b.x - t, b.y - t, b.width + t * 2f, t), Color.white);
+        Box(new Rect(b.x - t, b.yMax, b.width + t * 2f, t), Color.white);
+        Box(new Rect(b.x - t, b.y, t, b.height), Color.white);
+        Box(new Rect(b.xMax, b.y, t, b.height), Color.white);
     }
 }

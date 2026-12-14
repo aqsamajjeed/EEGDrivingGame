@@ -115,6 +115,9 @@ public class TrafficLightsHUD : MonoBehaviour
 
     void DrawLevelSelect(TrafficLightsMissionManager gm, float W)
     {
+        int open = WelcomeScreen.LevelSelectKeys(2);
+        if (open == 2) { gm.selectedMission = 2; gm.showLevelDetail = true; }
+        else if (open >= 0) WelcomeScreen.LoadLevel(open);
         float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Box(r, PanelCol);
@@ -130,10 +133,13 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.Space(26f);
 
         if (GUILayout.Button("LEVEL 1 - HIGHWAY", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(54f))) LoadLevel(0);
+        WelcomeScreen.FocusFrame(0);
         GUILayout.Space(14f);
         if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(54f))) LoadLevel(1);
+        WelcomeScreen.FocusFrame(1);
         GUILayout.Space(14f);
         if (GUILayout.Button("LEVEL 3 - AMBULANCE RUN", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
+        WelcomeScreen.FocusFrame(2);
 
         GUILayout.Space(26f);
         if (!confirmClear)

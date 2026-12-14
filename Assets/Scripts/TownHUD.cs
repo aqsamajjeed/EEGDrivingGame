@@ -116,6 +116,9 @@ public class TownHUD : MonoBehaviour
 
     void DrawLevelSelect(TownMissionManager gm, float W)
     {
+        int open = WelcomeScreen.LevelSelectKeys(1);
+        if (open == 1) { gm.selectedMission = 1; gm.showLevelDetail = true; }
+        else if (open >= 0) WelcomeScreen.LoadLevel(open);
         float pw = 1000f, ph = 930f;
         Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
         Panel(r);
@@ -131,10 +134,13 @@ public class TownHUD : MonoBehaviour
         GUILayout.Space(30f);
 
         if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(0);
+        WelcomeScreen.FocusFrame(0);
         GUILayout.Space(16f);
         if (GUILayout.Button("LEVEL 2 - PARCEL DELIVERY", WelcomeScreen.LevelButtonSolid(1, button), GUILayout.Height(80f))) { gm.selectedMission = 1; gm.showLevelDetail = true; }
+        WelcomeScreen.FocusFrame(1);
         GUILayout.Space(16f);
         if (GUILayout.Button("LEVEL 3 - AMBULANCE RUN", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
+        WelcomeScreen.FocusFrame(2);
 
         GUILayout.Space(34f);
         if (!confirmClear)
