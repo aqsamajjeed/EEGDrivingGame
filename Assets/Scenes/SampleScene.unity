@@ -498,7 +498,7 @@ MonoBehaviour:
     maxCollisions: 3
     minOvertakeSpeed: 90
   trafficSeed: 0
-  debugHotkeys: 1
+  debugHotkeys: 0
 --- !u!4 &1440442751
 Transform:
   m_ObjectHideFlags: 0

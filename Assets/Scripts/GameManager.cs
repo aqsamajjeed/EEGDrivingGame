@@ -26,7 +26,7 @@ public class GameManager : MonoBehaviour
     public int trafficSeed = 0;
     public float countdownSeconds = 3f;
     [Tooltip("F1/F2/F3 switch difficulty to Easy/Medium/Hard live during a mission, to test the adaptive hook.")]
-    public bool debugHotkeys = true;
+    public bool debugHotkeys = false;
     [Tooltip("How far (m) past a lane boundary the car must go before it counts as a lane change")]
     public float laneChangeHysteresis = 0.4f;
 

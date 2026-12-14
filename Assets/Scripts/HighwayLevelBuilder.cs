@@ -68,7 +68,7 @@ public class HighwayLevelBuilder : MonoBehaviour
     [Tooltip("0 = different traffic every attempt. Any other number = the same traffic pattern every attempt.")]
     public int trafficSeed = 0;
     [Tooltip("F1/F2/F3 switch difficulty live during a mission (to demo the adaptive hook)")]
-    public bool debugHotkeys = true;
+    public bool debugHotkeys = false;
 
     // ---- geometry helpers used by other scripts (all in ROAD coordinates: d = sideways, s = along the road)
     public RoadPath Path { get; private set; }
