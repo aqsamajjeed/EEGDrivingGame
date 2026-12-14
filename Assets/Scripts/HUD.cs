@@ -148,38 +148,22 @@ public class HUD : MonoBehaviour
 
     void DrawLevel1Detail(GameManager gm, float W)
     {
-        float pw = 1000f, ph = 920f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Panel(r);
-        WelcomeScreen.LevelHeader(r, 0, 100f, "LEVEL 1 - HIGHWAY OVERTAKE");
-        var lvlBtn = WelcomeScreen.LevelButton(0, button);
-        var lvlGo = WelcomeScreen.LevelButtonSolid(0, button);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Space(90f); // title is drawn in the header band
-        GUILayout.Label("Overtake slower traffic, keep your speed inside the target range, avoid collisions and reach the checkpoint before time runs out.", textSmall);
-        GUILayout.Space(20f);
-
-        GUILayout.Label("Difficulty", text);
-        int cur = (int)gm.selectedLevel;
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, lvlBtn, GUILayout.Height(64f));
-        if (sel != cur && sel >= 0) gm.selectedLevel = (DifficultyLevel)sel;
-
         var p = gm.PreviewSettings();
-        GUILayout.Space(8f);
-        GUILayout.Label(
-            $"Time limit {p.timeLimit:0} s   |   Overtakes needed {p.requiredOvertakes}   |   Max collisions {p.maxCollisions}\n" +
-            $"Overtakes only count at {p.minOvertakeSpeed:0}+ km/h (green speedometer)\n" +
-            $"Traffic: a vehicle every ~{p.spawnInterval:0.0} s, {p.trafficSpeedMin:0}-{p.trafficSpeedMax:0} km/h, " +
-            (p.trafficLaneChangeChance > 0f ? "cars CHANGE LANES (watch the orange indicators)" : "no lane changes"), textSmall);
-
-        GUILayout.Space(26f);
-        if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
-        GUILayout.Space(14f);
-        if (GUILayout.Button("START   (Enter)", lvlGo, GUILayout.Height(80f))) gm.StartMission();
-        GUILayout.Space(12f);
-        GUILayout.Label("W / Up = accelerate     S / Down = brake     A / D or Left / Right = steer     Esc = back to menu", textSmall);
-        GUILayout.EndArea();
+        int sel = WelcomeScreen.LevelDetail(W, H, 0, "LEVEL 1 - HIGHWAY OVERTAKE",
+            "Overtake traffic and reach the checkpoint before time runs out.",
+            new[]
+            {
+                "Overtakes only count at the minimum speed or faster (speedometer turns green).",
+                "Make the required overtakes before the checkpoint.",
+                "Too many collisions ends the run.",
+                "Orange indicators mean a car is about to change lane.",
+            },
+            (int)gm.selectedLevel,
+            new[] { "Time", p.timeLimit.ToString("0") + " s", "Overtakes", p.requiredOvertakes.ToString(),
+                    "Min speed", p.minOvertakeSpeed.ToString("0") + " km/h", "Collisions allowed", p.maxCollisions.ToString() },
+            "W / S  accelerate / brake      A / D  steer      Esc  back",
+            () => gm.showLevelDetail = false, gm.StartMission);
+        if (sel != (int)gm.selectedLevel) gm.selectedLevel = (DifficultyLevel)sel;
     }
 
     // ------------------------------------------------------------- in-game

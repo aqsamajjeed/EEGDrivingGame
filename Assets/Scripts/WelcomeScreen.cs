@@ -165,4 +165,80 @@ public static class WelcomeScreen
         GUI.Label(new Rect(r.x, y, pw, 30f), "press  ENTER  to continue", hint);
         hint.normal.textColor = hc;
     }
+
+    static GUIStyle goalStyle, sectionStyle, ruleStyle, statValue, statLabel, detailButton;
+    static readonly string[] DifficultyNames = { "EASY", "MEDIUM", "HARD" };
+
+    // Shared difficulty screen for every level: header, one-line goal, a few rules, difficulty, key numbers, Back / Start.
+    // stats = label, value, label, value ... for the selected difficulty. Returns the difficulty index the player picked.
+    public static int LevelDetail(float W, float H, int level, string title, string goal, string[] rules,
+                                  int difficulty, string[] stats, string controls, Action onBack, Action onStart)
+    {
+        EnsureStyles();
+        if (goalStyle == null)
+        {
+            goalStyle = new GUIStyle(GUI.skin.label) { fontSize = 26, richText = true, wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            goalStyle.normal.textColor = Color.white;
+            sectionStyle = new GUIStyle(kicker) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
+            ruleStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, richText = true, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            ruleStyle.normal.textColor = new Color(0.86f, 0.89f, 0.94f);
+            statValue = new GUIStyle(kicker) { fontSize = 34 };
+            statValue.normal.textColor = Color.white;
+            statLabel = new GUIStyle(hint) { fontSize = 17 };
+            detailButton = new GUIStyle(GUI.skin.button) { fontSize = 28, fontStyle = FontStyle.Bold };
+        }
+        Color c = CardCols[level];
+
+        float pw = Mathf.Min(1000f, W - 40f), pad = 50f, iw = pw - pad * 2f;
+        float ph = 100f + 30f + 70f + 44f + rules.Length * 38f + 30f + 44f + 64f + 24f + 96f + 36f + 80f + 20f + 34f + 24f;
+        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
+        Box(r, new Color(0.05f, 0.06f, 0.08f, 0.92f));
+        LevelHeader(r, level, 100f, title);
+        float x = r.x + pad, y = r.y + 130f;
+
+        GUI.Label(new Rect(x, y, iw, 70f), goal, goalStyle); y += 70f;
+
+        Section(x, ref y, iw, "RULES", c);
+        foreach (var rule in rules)
+        {
+            Box(new Rect(x + 6f, y + 15f, 8f, 8f), c);
+            GUI.Label(new Rect(x + 28f, y, iw - 28f, 38f), rule, ruleStyle);
+            y += 38f;
+        }
+        y += 30f;
+
+        Section(x, ref y, iw, "DIFFICULTY", c);
+        int sel = GUI.Toolbar(new Rect(x, y, iw, 64f), Mathf.Clamp(difficulty, 0, 2), DifficultyNames, LevelButton(level, detailButton));
+        y += 64f + 24f;
+
+        int n = stats.Length / 2;
+        float gap = 16f, tw = (iw - gap * (n - 1)) / Mathf.Max(1, n);
+        for (int k = 0; k < n; k++)
+        {
+            Rect t = new Rect(x + k * (tw + gap), y, tw, 96f);
+            Box(t, new Color(1f, 1f, 1f, 0.06f));
+            Box(new Rect(t.x, t.y, t.width, 3f), c);
+            GUI.Label(new Rect(t.x, t.y + 8f, t.width, 50f), stats[k * 2 + 1], statValue);
+            GUI.Label(new Rect(t.x, t.y + 58f, t.width, 30f), stats[k * 2].ToUpperInvariant(), statLabel);
+        }
+        y += 96f + 36f;
+
+        float bw = iw * 0.32f;
+        if (GUI.Button(new Rect(x, y, bw, 80f), "BACK   (Esc)", LevelButton(level, detailButton))) onBack();
+        if (GUI.Button(new Rect(x + bw + gap, y, iw - bw - gap, 80f), "START   (Enter)", LevelButtonSolid(level, detailButton))) onStart();
+        y += 80f + 20f;
+
+        GUI.Label(new Rect(r.x, y, pw, 34f), controls, statLabel);
+        return sel;
+    }
+
+    static void Section(float x, ref float y, float w, string name, Color c)
+    {
+        var old = sectionStyle.normal.textColor;
+        sectionStyle.normal.textColor = c;
+        GUI.Label(new Rect(x, y, w, 30f), name, sectionStyle);
+        sectionStyle.normal.textColor = old;
+        Box(new Rect(x, y + 32f, w, 2f), new Color(c.r, c.g, c.b, 0.45f));
+        y += 44f;
+    }
 }

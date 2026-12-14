@@ -160,37 +160,21 @@ public class TownHUD : MonoBehaviour
 
     void DrawLevel2Detail(TownMissionManager gm, float W)
     {
-        float pw = 1000f, ph = 930f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Panel(r);
-        WelcomeScreen.LevelHeader(r, 1, 100f, "LEVEL 2 - PARCEL DELIVERY");
-        var lvlBtn = WelcomeScreen.LevelButton(1, button);
-        var lvlGo = WelcomeScreen.LevelButtonSolid(1, button);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 30f, pw - 80f, ph - 60f));
-        GUILayout.Space(90f); // title is drawn in the header band
-        GUILayout.Label("Memorise the delivery list, then find the coloured addresses using the road map. Drive carefully: hard braking, fast corners, kerbs and crashes damage the parcel.", textSmall);
-        GUILayout.Space(20f);
-
-        GUILayout.Label("Difficulty", text);
-        int cur = Mathf.Clamp(gm.difficulty, 0, 2);
-        int sel = GUILayout.Toolbar(cur, new[] { "Easy", "Medium", "Hard" }, lvlBtn, GUILayout.Height(64f));
-        if (sel != cur && sel >= 0) gm.ApplyDifficulty(sel);
-
-        GUILayout.Space(8f);
-        GUILayout.Label(
-            $"Parcels {gm.parcelsToDeliver}   |   Time {gm.timeLimit:0} s   |   List shown {gm.addressListSeconds:0} s\n" +
-            $"Addresses: {(gm.showAllAddresses ? "all shown" : "one at a time")}\n" +
-            $"Fragility {gm.parcelFragility:0.0}   |   Order changes every {(gm.orderChangeInterval > 0f ? gm.orderChangeInterval.ToString("0") + " s" : "never")}   |   Traffic {gm.trafficCount}", textSmall);
-
-        GUILayout.Space(26f);
-        if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(64f))) { gm.showLevelDetail = false; }
-        GUILayout.Space(14f);
-        if (GUILayout.Button("START   (Enter)", lvlGo, GUILayout.Height(80f))) gm.StartMission();
-        GUILayout.Space(12f);
-        GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", textSmall);
-        GUILayout.Label("Map: Tab = full map     V = north-up / heading-up     + / - = zoom", textSmall);
-        GUILayout.EndArea();
+        int sel = WelcomeScreen.LevelDetail(W, H, 1, "LEVEL 2 - PARCEL DELIVERY",
+            "Memorise the delivery list, then deliver the parcels using the map.",
+            new[]
+            {
+                "Stop at the right address to deliver.",
+                "Hard braking, fast corners, kerbs and crashes damage the parcel.",
+                "At " + gm.parcelDropThreshold.ToString("0") + "% damage the parcel is lost.",
+                "Deliver at least 65% of the parcels before time runs out.",
+            },
+            gm.difficulty,
+            new[] { "Parcels", gm.parcelsToDeliver.ToString(), "Time", gm.timeLimit.ToString("0") + " s",
+                    "List shown", gm.addressListSeconds.ToString("0") + " s", "Traffic", gm.trafficCount + " cars" },
+            "W / S  drive / brake      A / D  steer      Tab  full map      Esc  back",
+            () => gm.showLevelDetail = false, gm.StartMission);
+        if (sel != gm.difficulty) gm.ApplyDifficulty(sel);
     }
 
     void DrawHud(TownMissionManager gm, float W)

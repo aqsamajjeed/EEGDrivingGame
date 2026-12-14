@@ -116,6 +116,7 @@ public class GameManager : MonoBehaviour
 
             case GamePhase.Menu:
                 if (InputHelper.Pressed(GameKey.Enter) && showLevelDetail && selectedMission == 0) StartMission();
+                else if (InputHelper.Pressed(GameKey.Escape)) showLevelDetail = false;
                 break;
 
             case GamePhase.Countdown:

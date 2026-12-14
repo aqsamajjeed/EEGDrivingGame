@@ -194,6 +194,7 @@ public class TownMissionManager : MonoBehaviour
                 break;
             case TownPhase.Menu:
                 if (InputHelper.Pressed(GameKey.Enter) && showLevelDetail && selectedMission == 1) StartMission();
+                else if (InputHelper.Pressed(GameKey.Escape)) showLevelDetail = false;
                 break;
             case TownPhase.Countdown:
                 CountdownLeft -= Time.deltaTime;

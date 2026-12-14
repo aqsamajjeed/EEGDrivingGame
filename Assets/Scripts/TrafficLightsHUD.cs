@@ -159,47 +159,24 @@ public class TrafficLightsHUD : MonoBehaviour
 
     void DrawLevel3Detail(TrafficLightsMissionManager gm, float W)
     {
-        float pw = Mathf.Min(1100f, W - 40f), ph = 960f;
-        Rect r = new Rect((W - pw) / 2f, (H - ph) / 2f, pw, ph);
-        Box(r, PanelCol);
-        WelcomeScreen.LevelHeader(r, 2, 100f, "LEVEL 3 - AMBULANCE RUN");
-        var lvlBtn = WelcomeScreen.LevelButton(2, button);
-        var lvlGo = WelcomeScreen.LevelButtonSolid(2, button);
-
-        GUILayout.BeginArea(new Rect(r.x + 40f, r.y + 26f, pw - 80f, ph - 52f));
-        GUILayout.Space(94f); // title is drawn in the header band
-        GUILayout.Label("You drive an ambulance. Find your own way to the crash site (red marker), stop in the yellow bay to pick up the patient, " +
-            "then rush them to the hospital's red bay (green marker). The arrow at the bottom points the way. Get every patient there alive.\n" +
-            "The patient's condition drops every second - and more with harsh braking, crashes, ignoring pedestrians and illegal reds.\n" +
-            "<b>Siren off</b> (no patient): red = stop.   <b>Siren on</b> (patient on board): you may cross a red, but only slowly.\n" +
-            "Give way to pedestrians and fire engines. Watch for cars running red lights.", small);
-        GUILayout.Space(14f);
-
-        GUILayout.Label("Difficulty", value, GUILayout.Height(40f));
-        int cur = Mathf.Clamp(gm.difficultyIndex, 0, 2);
-        int sel = GUILayout.Toolbar(cur, TrafficLightsMissionManager.DifficultyNames, lvlBtn, GUILayout.Height(60f));
-        if (sel != cur && sel >= 0) gm.SelectDifficulty(sel);
-
         var st = gm.Settings;
-        GUILayout.Space(8f);
-        GUILayout.Label(
-            "Patients <b>" + st.calls + "</b>     Condition loss <b>" + st.drainWaiting.ToString("0.00") + " / " + st.drainOnBoard.ToString("0.00") +
-            " %/s</b> (waiting / on board)     Siren red limit <b>" + st.sirenMaxKmh.ToString("0") + " km/h</b>\n" +
-            "Amber <b>" + st.amberDuration.ToString("0.0") + " s</b>     Signals visible <b>" + st.lightVisibilityDistance.ToString("0") + " m</b>     Reds allowed <b>" +
-            st.maxRedViolations + "</b>     Collisions allowed <b>" + st.maxCollisions + "</b>     Traffic <b>" + st.trafficCars + "</b> cars\n" +
-            "Pedestrians <b>" + Pct(st.pedestrianFrequency) + "</b>     Red-runners <b>" + Pct(st.sideTrafficAggression) +
-            "</b>     Fire engines <b>" + Pct(st.emergencyChance) + "</b>     Surprise ambers <b>" + Pct(st.amberTriggerChance) + "</b>", small);
-
-        GUILayout.Space(26f);
-        if (GUILayout.Button("BACK   (Esc)", lvlBtn, GUILayout.Height(60f))) { gm.showLevelDetail = false; }
-        GUILayout.Space(14f);
-        if (GUILayout.Button("START   (Enter)", lvlGo, GUILayout.Height(76f))) gm.StartMission();
-        GUILayout.Space(10f);
-        GUILayout.Label("W / Up = accelerate     S / Down = brake / reverse     A / D or Left / Right = steer     Esc = back to menu", smallCenter);
-        GUILayout.EndArea();
+        int sel = WelcomeScreen.LevelDetail(W, H, 2, "LEVEL 3 - AMBULANCE RUN",
+            "Pick up each patient at the red marker and rush them to the hospital (green marker).",
+            new[]
+            {
+                "Stop in the yellow bay to load the patient, then in the hospital's red bay.",
+                "<b>No patient:</b> red means stop.   <b>Patient on board:</b> siren on, cross reds slowly.",
+                "Rough driving, crashes and illegal reds hurt the patient.",
+                "Give way to pedestrians and fire engines.",
+            },
+            gm.difficultyIndex,
+            new[] { "Patients", st.calls.ToString(), "Siren red limit", st.sirenMaxKmh.ToString("0") + " km/h",
+                    "Reds allowed", st.maxRedViolations.ToString(), "Collisions allowed", st.maxCollisions.ToString() },
+            "W / S  drive / brake      A / D  steer      Esc  back",
+            () => gm.showLevelDetail = false, gm.StartMission);
+        if (sel != gm.difficultyIndex) gm.SelectDifficulty(sel);
     }
 
-    static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
 
     static void LoadLevel(int buildIndex)
     {
