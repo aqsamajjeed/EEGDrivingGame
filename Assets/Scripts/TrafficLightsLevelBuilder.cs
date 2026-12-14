@@ -28,6 +28,7 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
     SignalCityGrid grid;
     Transform staticRoot, signalRoot;
     readonly List<TrafficLight> allLights = new List<TrafficLight>();
+    readonly List<Bounds> poles = new List<Bounds>();
     System.Random rng;
 
     static readonly Color Asphalt = new Color(0.20f, 0.21f, 0.23f);
@@ -67,6 +68,7 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         Vector3 start = grid.NodePos(startNode) + SignalCityGrid.DirVec(0) * (grid.HalfRoad + 6f) + grid.LaneOffsetVec(0);
         start.y = 0.5f;
         var player = BuildPlayerCar(start);
+        player.Poles.AddRange(poles); // the pavement is drivable, so its poles must block the van
         var follow = SetupCamera(player.transform);
         BuildSun();
 
@@ -255,6 +257,7 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         float roadZ = grid.coords[grid.HospitalA.y];
         Vector3 sign = new Vector3(bay.x, 0f, roadZ - roadSide * (grid.HalfRoad + 1.5f));
         SignalPrims.Prim(PrimitiveType.Cylinder, staticRoot, "SignPole", sign + Vector3.up * 1.8f, new Vector3(0.15f, 1.8f, 0.15f), PoleCol);
+        poles.Add(new Bounds(sign, new Vector3(0.3f, 3.6f, 0.3f)));
         // panel faces along the road so drivers see it coming
         SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "Sign", sign + Vector3.up * 4.1f, new Vector3(0.12f, 2.2f, 2.2f), white);
         foreach (float sx in new[] { -0.08f, 0.08f })
@@ -341,6 +344,7 @@ public class TrafficLightsLevelBuilder : MonoBehaviour
         // pole on the pavement beside the driver's lane, just before the stop line
         Vector3 kerb = stop + r * side * (grid.HalfRoad + 1.1f) - f * 0.4f;
         SignalPrims.Prim(PrimitiveType.Cube, staticRoot, "SignalPole", kerb + Vector3.up * 3f, new Vector3(0.22f, 6f, 0.22f), PoleCol);
+        poles.Add(new Bounds(kerb, new Vector3(0.22f, 6f, 0.22f)));
         // mast arm over the lane
         float armLen = grid.HalfRoad + 1.4f;
         Vector3 armC = kerb - r * side * (armLen * 0.5f) + Vector3.up * 5.9f;

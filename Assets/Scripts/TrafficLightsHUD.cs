@@ -170,7 +170,7 @@ public class TrafficLightsHUD : MonoBehaviour
         GUILayout.Space(94f); // title is drawn in the header band
         GUILayout.Label("You drive an ambulance. Find your own way to the crash site (red marker), stop in the yellow bay to pick up the patient, " +
             "then rush them to the hospital's red bay (green marker). The arrow at the bottom points the way. Get every patient there alive.\n" +
-            "The patient's condition drops every second - and more with harsh braking, crashes, leaving the road and illegal reds.\n" +
+            "The patient's condition drops every second - and more with harsh braking, crashes, ignoring pedestrians and illegal reds.\n" +
             "<b>Siren off</b> (no patient): red = stop.   <b>Siren on</b> (patient on board): you may cross a red, but only slowly.\n" +
             "Give way to pedestrians and fire engines. Watch for cars running red lights.", small);
         GUILayout.Space(14f);

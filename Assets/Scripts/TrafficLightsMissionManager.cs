@@ -70,7 +70,8 @@ public class TrafficLightsMissionManager : MonoBehaviour
     }
 
     const float PickupHold = 2f, DropHold = 1f, BayRadius = 6f;
-    const float HurtHarshBrake = 3f, HurtOffRoad = 5f, HurtNoYield = 5f, HurtRed = 8f, HurtCollision = 10f;
+    const float PavementWidth = 4f; // buildings start ~5 m from the kerb
+    const float HurtHarshBrake = 3f, HurtNoYield = 5f, HurtRed = 8f, HurtCollision = 10f;
 
     public TownCarController Player { get; private set; }
     public SignalCityGrid Grid { get; private set; }
@@ -105,7 +106,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
     System.Random routeRng, hazardRng;
     int attempt, pedCounter, evCounter;
     Vector3 prevPos;
-    float sampleTimer, lastRecover = -10f;
+    float sampleTimer;
     Vector2Int lastRedNode = new Vector2Int(-99, -99);
     float lastRedTime = -100f;
 
@@ -228,6 +229,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
         MissionTime = 0f; CountdownLeft = 3f;
         Success = false; OutcomeCode = ""; OutcomeMessages.Clear();
         lastRedTime = -100f; lastRedNode = new Vector2Int(-99, -99);
+        lineCrossedOnGo = NoLine;
         amberRTs.Clear(); greenRTs.Clear();
         inBox = false; visit = null; FlashUntil = 0f;
 
@@ -292,6 +294,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                 break;
             case Phase.Menu:
                 if (InputHelper.Pressed(GameKey.Enter) && showLevelDetail && selectedMission == 2) StartMission();
+                else if (InputHelper.Pressed(GameKey.Escape)) showLevelDetail = false;
                 break;
             case Phase.Countdown:
                 CountdownLeft -= Mathf.Min(Time.deltaTime, 0.1f);
@@ -327,21 +330,16 @@ public class TrafficLightsMissionManager : MonoBehaviour
         float sp = Mathf.Abs(speed);
         float throttle = InputHelper.Throttle();
 
-        // keep the car on the roads (buildings / outside the city)
-        if (!Grid.OnRoad(p, 0.3f))
+        // drive anywhere on the road or pavement; a building or the city edge just stops the van (no penalty)
+        if (!Grid.OnRoad(p, PavementWidth))
         {
-            if (MissionTime - lastRecover > 0.25f)
+            harshArmed = false; // the wall stopped the van, not the brakes
+            if (sp > 3f)
             {
-                lastRecover = MissionTime;
-                Vector3 np; float yaw;
-                Grid.NearestRoadPose(p, fwd, out np, out yaw);
                 Impact("kerb");
-                Player.ResetCar(np, yaw);
                 Log("building_contact", "", "speed=" + F(sp, 1));
-                Flash("Off the road - moved back" + HurtText(HurtOffRoad), new Color(1f, 0.7f, 0.3f));
-                Hurt(HurtOffRoad, "off_road");
-                prevPos = Player.transform.position;
             }
+            Player.ResetCar(prevPos, Player.Heading);
             return;
         }
 
@@ -417,12 +415,12 @@ public class TrafficLightsMissionManager : MonoBehaviour
     {
         Condition -= (PatientOnBoard ? Settings.drainOnBoard : Settings.drainWaiting) * dt;
 
-        // harsh braking = from 30+ km/h to almost stopped within 1.5 s
-        if (sp >= 30f) { lastFastTime = MissionTime; harshArmed = true; }
-        else if (harshArmed && sp <= 5f)
+        // harsh braking = from 45+ km/h down to 10 km/h within 1 s (keyboard brakes are all-or-nothing, so normal stops must not count)
+        if (sp >= 45f) { lastFastTime = MissionTime; harshArmed = true; }
+        else if (harshArmed && sp <= 10f)
         {
             harshArmed = false;
-            if (MissionTime - lastFastTime < 1.5f)
+            if (MissionTime - lastFastTime < 1f)
             {
                 HarshBrakes++;
                 Log("harsh_brake", "", "on_board=" + (PatientOnBoard ? 1 : 0));
@@ -478,7 +476,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
             return;
         }
         BeginCall(near);
-        Flash("Patient delivered!  New call - find the red marker", new Color(0.45f, 1f, 0.55f));
+        Flash("Patient " + CallIndex + " of " + Settings.calls + " saved!  Next call - find the red marker", new Color(0.45f, 1f, 0.55f));
     }
 
     void BuildCrashSite()
@@ -546,13 +544,18 @@ public class TrafficLightsMissionManager : MonoBehaviour
 
     void CheckStopLines(Vector3 from, Vector3 to)
     {
+        if (Player.SpeedKmh < 0f) return; // reversing back over a line is not running a light
         var n = Grid.NearestNode(to);
         for (int d = 0; d < 4; d++)
         {
             float a0 = Grid.AlongStopLine(n, d, from), a1 = Grid.AlongStopLine(n, d, to);
-            if (a0 < 0f && a1 >= 0f && a1 < 6f && Mathf.Abs(Grid.LateralToRoad(n, d, to)) <= Grid.HalfRoad + 0.5f)
+            if (Mathf.Abs(Grid.LateralToRoad(n, d, to)) > Grid.HalfRoad + PavementWidth) continue; // the pavement is drivable, so it is no way round a red
+            if (a0 < 0f && a1 >= 0f && a1 < 6f) OnStopLineCrossed(n, d);
+            // a red only counts once you actually drive into the junction (past the zebra), not when you creep over the stop line
+            float edge = Grid.stopLineOffset - Grid.HalfRoad;
+            if (a0 < edge && a1 >= edge && a1 < edge + 6f)
             {
-                OnStopLineCrossed(n, d);
+                OnJunctionEntered(n, d);
                 if (CurrentPhase != Phase.Playing) return;
             }
         }
@@ -578,7 +581,21 @@ public class TrafficLightsMissionManager : MonoBehaviour
             Log("ran_amber", light.Key, "time_since_amber=" + F(light.StateElapsed, 3) + ";amber_left=" +
                 F(Mathf.Max(0f, Settings.amberDuration - light.StateElapsed), 3) + ";speed=" + F(sp, 1));
         }
-        else if (light.State == TrafficLightState.Red)
+        // passed the stop line before red: entering the junction afterwards is legal
+        lineCrossedOnGo = light.State != TrafficLightState.Red ? new Vector3Int(n.x, n.y, d) : NoLine;
+    }
+
+    static readonly Vector3Int NoLine = new Vector3Int(-99, -99, -1);
+    Vector3Int lineCrossedOnGo = NoLine;
+
+    void OnJunctionEntered(Vector2Int n, int d)
+    {
+        var light = Lights.Get(n, d);
+        if (light == null) return;
+        float sp = Mathf.Abs(Player.SpeedKmh);
+        bool legal = lineCrossedOnGo == new Vector3Int(n.x, n.y, d);
+        lineCrossedOnGo = NoLine;
+        if (light.State == TrafficLightState.Red && !legal)
         {
             int cross = Traffic != null ? Traffic.CountCrossTrafficNear(n, d, 45f) : 0;
             if (PatientOnBoard)
@@ -611,7 +628,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
         int line = -1;
         float lateral = ew ? p.z : p.x;
         for (int j = 0; j < Grid.count; j++)
-            if (Mathf.Abs(lateral - Grid.coords[j]) <= Grid.HalfRoad + 0.5f) { line = j; break; }
+            if (Mathf.Abs(lateral - Grid.coords[j]) <= Grid.HalfRoad + PavementWidth) { line = j; break; }
         if (line < 0) { visit = null; return; }
 
         float axis = ew ? p.x : p.z;

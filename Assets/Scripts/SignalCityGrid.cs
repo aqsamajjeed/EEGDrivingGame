@@ -126,37 +126,4 @@ public class SignalCityGrid
         int d = DirFromStep(b - a);
         return NodePos(a) + DirVec(d) * (spacing * 0.3f) + LaneOffsetVec(d);
     }
-
-    // Nearest legal lane position + heading, used to put the car back after it leaves the road
-    public void NearestRoadPose(Vector3 p, Vector3 fwd, out Vector3 pos, out float yaw)
-    {
-        int bestEW = 0, bestNS = 0; float dEW = float.MaxValue, dNS = float.MaxValue;
-        for (int i = 0; i < count; i++)
-        {
-            float a = Mathf.Abs(p.z - coords[i]); if (a < dEW) { dEW = a; bestEW = i; }
-            float b = Mathf.Abs(p.x - coords[i]); if (b < dNS) { dNS = b; bestNS = i; }
-        }
-        float lim = RoadEnd - 3f;
-        int d;
-        Vector3 basePos;
-        if (dEW <= dNS)
-        {
-            float x = Mathf.Clamp(p.x, -lim, lim);
-            d = fwd.x >= 0f ? 0 : 1;
-            if (x >= lim - 0.5f && d == 0) d = 1;
-            if (x <= -lim + 0.5f && d == 1) d = 0;
-            basePos = new Vector3(x, 0f, coords[bestEW]);
-        }
-        else
-        {
-            float z = Mathf.Clamp(p.z, -lim, lim);
-            d = fwd.z >= 0f ? 2 : 3;
-            if (z >= lim - 0.5f && d == 2) d = 3;
-            if (z <= -lim + 0.5f && d == 3) d = 2;
-            basePos = new Vector3(coords[bestNS], 0f, z);
-        }
-        pos = basePos + LaneOffsetVec(d);
-        pos.y = p.y;
-        yaw = YawOf(d);
-    }
 }

@@ -22,12 +22,13 @@ public static class SignalPrims
         baseMat = tmp.GetComponent<Renderer>().sharedMaterial;
         Object.DestroyImmediate(tmp);
 
-        TrafficLight.RedOn = Emissive(new Color(1f, 0.10f, 0.06f), 4f);
-        TrafficLight.RedOff = Mat(new Color(0.20f, 0.04f, 0.04f));
-        TrafficLight.AmberOn = Emissive(new Color(1f, 0.62f, 0.05f), 4f);
-        TrafficLight.AmberOff = Mat(new Color(0.20f, 0.13f, 0.03f));
-        TrafficLight.GreenOn = Emissive(new Color(0.10f, 1f, 0.35f), 4f);
-        TrafficLight.GreenOff = Mat(new Color(0.03f, 0.16f, 0.06f));
+        // pure hues at a modest glow: a strong glow blows the colour out towards white/peach
+        TrafficLight.RedOn = Emissive(new Color(1f, 0f, 0f), 1.5f);
+        TrafficLight.RedOff = Mat(new Color(0.18f, 0.02f, 0.02f));
+        TrafficLight.AmberOn = Emissive(new Color(1f, 0.85f, 0f), 1.5f);
+        TrafficLight.AmberOff = Mat(new Color(0.18f, 0.15f, 0.02f));
+        TrafficLight.GreenOn = Emissive(new Color(0f, 1f, 0f), 1.5f);
+        TrafficLight.GreenOff = Mat(new Color(0.02f, 0.16f, 0.02f));
 
         BrakeOn = Emissive(new Color(1f, 0.08f, 0.05f), 3f);
         BrakeOff = Mat(new Color(0.35f, 0.05f, 0.05f));
