@@ -257,10 +257,11 @@ public static partial class WelcomeScreen
 
     // Shared results screen: outcome banner, the reason (failures only), key numbers, Retry / Menu / Open data.
     // outcome: 0 = complete, 1 = failed, 2 = aborted. stats = label, value, label, value ...
-    public static void Results(float W, float H, int level, int outcome, string reason, string[] stats,
+    public static void Results(float W, float H, int level, string difficulty, int outcome, string reason, string[] stats,
                                Action onRetry, Action onMenu, Action onOpenData)
     {
         DetailStyles();
+        if (TlxBeforeResults(W, H, level, difficulty, outcome)) return;
         Color c = CardCols[level];
         Color band = outcome == 0 ? new Color(0.30f, 0.85f, 0.45f) : outcome == 1 ? new Color(0.95f, 0.32f, 0.30f) : new Color(0.6f, 0.62f, 0.66f);
         string title = outcome == 0 ? "MISSION COMPLETE" : outcome == 1 ? "MISSION FAILED" : "MISSION ABORTED";
@@ -288,10 +289,12 @@ public static partial class WelcomeScreen
         }
         y += 110f + 40f;
 
-        float bw = (iw - gap * 2f) / 3f;
-        if (GUI.Button(new Rect(x, y, bw, 80f), "RETRY   (R)", LevelButtonSolid(level, detailButton))) onRetry();
-        if (GUI.Button(new Rect(x + bw + gap, y, bw, 80f), "MENU   (M)", LevelButton(level, detailButton))) onMenu();
-        if (GUI.Button(new Rect(x + (bw + gap) * 2f, y, bw, 80f), "DATA   (O)", LevelButton(level, detailButton))) onOpenData();
+        float bw = (iw - gap * 3f) / 4f;
+        if (GUI.Button(new Rect(x, y, bw, 80f), "RETRY  (R)", LevelButtonSolid(level, detailButton))) onRetry();
+        if (GUI.Button(new Rect(x + bw + gap, y, bw, 80f), "MENU  (M)", LevelButton(level, detailButton))) onMenu();
+        if (GUI.Button(new Rect(x + (bw + gap) * 2f, y, bw, 80f), TlxButtonText(level, difficulty), LevelButton(level, detailButton)))
+            OpenTlx(level, difficulty, outcome == 0 ? "complete" : outcome == 1 ? "failed" : "aborted");
+        if (GUI.Button(new Rect(x + (bw + gap) * 3f, y, bw, 80f), "DATA  (O)", LevelButton(level, detailButton))) onOpenData();
         y += 80f + 20f;
         GUI.Label(new Rect(r.x, y, pw, 34f), "Your drive is saved automatically", statLabel);
     }

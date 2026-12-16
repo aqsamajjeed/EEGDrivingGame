@@ -367,7 +367,7 @@ public class TownHUD : MonoBehaviour
 
     void DrawResults(TownMissionManager gm, float W)
     {
-        WelcomeScreen.Results(W, H, 1, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
+        WelcomeScreen.Results(W, H, 1, gm.difficulty == 0 ? "Easy" : gm.difficulty == 1 ? "Medium" : "Hard", gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
             new[] { "Delivered", gm.Delivered + " / " + gm.Route.Count, "Time", gm.MissionTime.ToString("0.0") + " s",
                     "Difficulty", gm.difficulty == 0 ? "Easy" : gm.difficulty == 1 ? "Medium" : "Hard" },
             gm.StartMission, gm.BackToLevel, () => gm.Telemetry?.OpenDataFolder());

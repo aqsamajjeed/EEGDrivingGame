@@ -370,7 +370,7 @@ public class TrafficLightsHUD : MonoBehaviour
     void DrawResults(TrafficLightsMissionManager gm, float W)
     {
         string rating = gm.Success ? new string('★', gm.Stars) + new string('☆', 3 - gm.Stars) : "-";
-        WelcomeScreen.Results(W, H, 2, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
+        WelcomeScreen.Results(W, H, 2, gm.Settings.label, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
             new[] { "Patients saved", gm.DeliveredConditions.Count + " / " + gm.Settings.calls, "Rating", rating,
                     "Time", gm.MissionTime.ToString("0.0") + " s", "Red lights", gm.RedViolations.ToString() },
             gm.StartMission, gm.BackToLevel, () => { if (gm.Telemetry != null) gm.Telemetry.OpenDataFolder(); });

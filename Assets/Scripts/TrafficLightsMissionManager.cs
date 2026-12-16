@@ -313,6 +313,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
                 UpdatePlaying(Mathf.Min(Time.deltaTime, 0.1f));
                 break;
             case Phase.Finished:
+                if (WelcomeScreen.TlxOpen) break; // keys belong to the NASA-TLX form
                 if (InputHelper.Pressed(GameKey.R)) StartMission();
                 else if (InputHelper.Pressed(GameKey.M) || InputHelper.Pressed(GameKey.Escape)) BackToLevel();
                 else if (InputHelper.Pressed(GameKey.O) && Telemetry != null) Telemetry.OpenDataFolder();

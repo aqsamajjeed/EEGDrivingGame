@@ -286,7 +286,7 @@ public class HUD : MonoBehaviour
     void DrawResults(GameManager gm, float W)
     {
         var st = gm.Settings;
-        WelcomeScreen.Results(W, H, 0, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
+        WelcomeScreen.Results(W, H, 0, st.label, gm.Success ? 0 : gm.OutcomeCode == "aborted" ? 2 : 1, string.Join("\n", gm.OutcomeMessages),
             new[] { "Overtakes", gm.Overtakes + " / " + st.requiredOvertakes, "Time", gm.MissionTime.ToString("0.0") + " s",
                     "Collisions", gm.Collisions.ToString(), "Difficulty", st.label },
             gm.StartMission, gm.BackToLevel, gm.OpenDataFolder);
