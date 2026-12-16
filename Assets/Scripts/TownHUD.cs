@@ -126,7 +126,7 @@ public class TownHUD : MonoBehaviour
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Participant ID", text, GUILayout.Width(240f));
-        gm.participantId = Participant.Id = GUILayout.TextField(Participant.Id ?? gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
+        gm.participantId = Participant.SetId(GUILayout.TextField(Participant.Id ?? gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f)));
         GUILayout.EndHorizontal();
         GUILayout.Space(12f);
         if (GUILayout.Button(WelcomeScreen.QuestionnaireButtonText(), WelcomeScreen.AccentButton(button), GUILayout.Height(54f))) WelcomeScreen.QuestionnaireOpen = true;

@@ -11,6 +11,42 @@ public static class Participant
     public static string Gender = "";
     public static string QuestionnaireDoneFor = "";
     public static bool QuestionnaireDone => !string.IsNullOrEmpty(Id) && QuestionnaireDoneFor == Id;
+
+    // Called with the ID typed on a select screen. A new ID is looked up in Questionnaire.csv, so after a restart
+    // the participant's answers (age, gender, done) come back without filling the form again.
+    public static string SetId(string id)
+    {
+        if (id == Id) return id;
+        Id = id;
+        Age = Gender = "";
+        foreach (var name in new[] { "Questionnaire.csv", "Questionnaire_backup.csv" })
+            RestoreFrom(System.IO.Path.Combine(DataFiles.Folder, name));
+        return id;
+    }
+
+    static void RestoreFrom(string path)
+    {
+        if (string.IsNullOrEmpty(Id) || !System.IO.File.Exists(path)) return;
+        try
+        {
+            // FileShare.ReadWrite: still readable while Excel has the file open
+            using (var fs = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+            using (var sr = new System.IO.StreamReader(fs))
+            {
+                var head = (sr.ReadLine() ?? "").Split(',');
+                int iId = System.Array.IndexOf(head, "participant_id"), iAge = System.Array.IndexOf(head, "age"), iGender = System.Array.IndexOf(head, "gender");
+                if (iId < 0 || iAge < 0 || iGender < 0) return;
+                string line;
+                while ((line = sr.ReadLine()) != null) // the last row for this ID wins
+                {
+                    var c = line.Split(',');
+                    if (c.Length <= Mathf.Max(iId, iAge, iGender) || c[iId] != DataFiles.Csv(Id)) continue;
+                    Age = c[iAge]; Gender = c[iGender]; QuestionnaireDoneFor = Id;
+                }
+            }
+        }
+        catch (System.Exception e) { Debug.LogWarning("[Data] Could not read " + path + ": " + e.Message); }
+    }
 }
 
 // Study data files in Documents/EEGDrivingGame_Data, appended one row at a time.
