@@ -7,9 +7,6 @@ public class TownHUD : MonoBehaviour
 
     GUIStyle text, textSmall, textSmallCenter, textBigCenter, textHuge, title, button, field, center, mapLabelStyle;
     Texture2D panelTex, whiteTex, circleTex;
-    bool confirmClear;
-    float confirmClearUntil, clearStatusUntil;
-    string clearStatus = "";
 
     void EnsureStyles()
     {
@@ -93,7 +90,6 @@ public class TownHUD : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
         float W = Screen.width / s;
 
-        if (gm.Phase != TownMissionManager.TownPhase.Menu) { confirmClear = false; clearStatus = ""; }
 
         switch (gm.Phase)
         {
@@ -116,6 +112,7 @@ public class TownHUD : MonoBehaviour
 
     void DrawLevelSelect(TownMissionManager gm, float W)
     {
+        if (WelcomeScreen.QuestionnaireOpen) { WelcomeScreen.DrawQuestionnaire(W, H); return; }
         int open = WelcomeScreen.LevelSelectKeys(1);
         if (open == 1) { gm.selectedMission = 1; gm.showLevelDetail = true; }
         else if (open >= 0) WelcomeScreen.LoadLevel(open);
@@ -129,8 +126,10 @@ public class TownHUD : MonoBehaviour
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Participant ID", text, GUILayout.Width(240f));
-        gm.participantId = GUILayout.TextField(gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
+        gm.participantId = Participant.Id = GUILayout.TextField(Participant.Id ?? gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
         GUILayout.EndHorizontal();
+        GUILayout.Space(12f);
+        if (GUILayout.Button(WelcomeScreen.QuestionnaireButtonText(), WelcomeScreen.AccentButton(button), GUILayout.Height(54f))) WelcomeScreen.QuestionnaireOpen = true;
         GUILayout.Space(30f);
 
         if (GUILayout.Button("LEVEL 1 - HIGHWAY OVERTAKE", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(0);
@@ -142,24 +141,6 @@ public class TownHUD : MonoBehaviour
         if (GUILayout.Button("LEVEL 3 - AMBULANCE RUN", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(80f))) WelcomeScreen.LoadLevel(2);
         WelcomeScreen.FocusFrame(2);
 
-        GUILayout.Space(34f);
-        if (!confirmClear)
-        {
-            if (GUILayout.Button("Clear Data", WelcomeScreen.AccentButton(button), GUILayout.Height(52f)))
-            {
-                confirmClear = true;
-                confirmClearUntil = Time.realtimeSinceStartup + 4f;
-            }
-        }
-        else if (GUILayout.Button("CONFIRM - delete all saved data", WelcomeScreen.AccentButton(button), GUILayout.Height(52f)))
-        {
-            bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
-            clearStatus = ok ? "Saved data cleared." : "Could not clear saved data.";
-            clearStatusUntil = Time.realtimeSinceStartup + 3f;
-            confirmClear = false;
-        }
-        if (Time.realtimeSinceStartup > confirmClearUntil) confirmClear = false;
-        if (Time.realtimeSinceStartup < clearStatusUntil) GUILayout.Label(clearStatus, textSmall);
         GUILayout.EndArea();
     }
 

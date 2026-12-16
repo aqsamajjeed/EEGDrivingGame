@@ -130,23 +130,6 @@ public class SignalTelemetryLogger : MonoBehaviour
         }
         catch (Exception e) { UnityEngine.Debug.LogWarning("[Level3] " + e.Message); }
     }
-
-    // Deletes all Level 3 data (not Level 1 / 2 data)
-    public bool ClearAllData()
-    {
-        CloseSession();
-        try
-        {
-            if (Directory.Exists(RootFolder)) Directory.Delete(RootFolder, true);
-            return true;
-        }
-        catch (Exception e)
-        {
-            UnityEngine.Debug.LogWarning("[Level3] Could not clear data: " + e.Message);
-            return false;
-        }
-    }
-
     void OnDestroy() { CloseSession(); }
     void OnApplicationQuit() { CloseSession(); }
 }

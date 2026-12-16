@@ -142,25 +142,6 @@ public class TownTelemetryLogger : MonoBehaviour
         samplesWriter.WriteLine(sb.ToString());
     }
 
-    public bool ClearAllData()
-    {
-        CloseSession();
-        string root = Path.Combine(Application.persistentDataPath, "TownTelemetry");
-        try
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-            SessionFolder = "";
-            SessionId = "";
-            ParticipantId = "";
-            return true;
-        }
-        catch (Exception e)
-        {
-            UnityEngine.Debug.LogError("[TownTelemetry] Could not clear saved data: " + e.Message);
-            return false;
-        }
-    }
-
     public void OpenDataFolder()
     {
         if (!HasSession) return;

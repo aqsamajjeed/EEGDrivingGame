@@ -206,6 +206,7 @@ public class TrafficLightsMissionManager : MonoBehaviour
 
     public void StartMission()
     {
+        if (!string.IsNullOrEmpty(Participant.Id)) participantId = Participant.Id; // typed in another level's menu
         if (Player == null) return;
         attempt++;
         if (routeSeed != 0)

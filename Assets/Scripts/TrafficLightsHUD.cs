@@ -9,9 +9,6 @@ public class TrafficLightsHUD : MonoBehaviour
 
     GUIStyle label, value, small, smallCenter, bigCenter, huge, title, subtitle, button, field, speedStyle;
     Texture2D whiteTex, circleTex;
-    bool confirmClear;
-    float confirmClearUntil, clearStatusUntil;
-    string clearStatus = "";
 
     static readonly Color PanelCol = new Color(0.05f, 0.06f, 0.08f, 0.82f);
     static readonly Color Accent = new Color(1f, 0.82f, 0.3f);
@@ -90,7 +87,6 @@ public class TrafficLightsHUD : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
         float W = Screen.width / s;
 
-        if (gm.CurrentPhase != TrafficLightsMissionManager.Phase.Menu) confirmClear = false;
 
         switch (gm.CurrentPhase)
         {
@@ -115,6 +111,7 @@ public class TrafficLightsHUD : MonoBehaviour
 
     void DrawLevelSelect(TrafficLightsMissionManager gm, float W)
     {
+        if (WelcomeScreen.QuestionnaireOpen) { WelcomeScreen.DrawQuestionnaire(W, H); return; }
         int open = WelcomeScreen.LevelSelectKeys(2);
         if (open == 2) { gm.selectedMission = 2; gm.showLevelDetail = true; }
         else if (open >= 0) WelcomeScreen.LoadLevel(open);
@@ -128,8 +125,10 @@ public class TrafficLightsHUD : MonoBehaviour
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Participant ID", value, GUILayout.Width(230f), GUILayout.Height(48f));
-        gm.participantId = GUILayout.TextField(gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
+        gm.participantId = Participant.Id = GUILayout.TextField(Participant.Id ?? gm.participantId ?? "", 24, field, GUILayout.Width(360f), GUILayout.Height(48f));
         GUILayout.EndHorizontal();
+        GUILayout.Space(12f);
+        if (GUILayout.Button(WelcomeScreen.QuestionnaireButtonText(), WelcomeScreen.AccentButton(button), GUILayout.Height(54f))) WelcomeScreen.QuestionnaireOpen = true;
         GUILayout.Space(26f);
 
         if (GUILayout.Button("LEVEL 1 - HIGHWAY", WelcomeScreen.LevelButtonSolid(0, button), GUILayout.Height(54f))) LoadLevel(0);
@@ -141,24 +140,6 @@ public class TrafficLightsHUD : MonoBehaviour
         if (GUILayout.Button("LEVEL 3 - AMBULANCE RUN", WelcomeScreen.LevelButtonSolid(2, button), GUILayout.Height(54f))) { gm.selectedMission = 2; gm.showLevelDetail = true; }
         WelcomeScreen.FocusFrame(2);
 
-        GUILayout.Space(26f);
-        if (!confirmClear)
-        {
-            if (GUILayout.Button("Clear Level 3 data", WelcomeScreen.AccentButton(button), GUILayout.Height(54f)))
-            {
-                confirmClear = true;
-                confirmClearUntil = Time.realtimeSinceStartup + 4f;
-            }
-        }
-        else if (GUILayout.Button("CONFIRM delete", WelcomeScreen.AccentButton(button), GUILayout.Height(54f)))
-        {
-            bool ok = gm.Telemetry != null && gm.Telemetry.ClearAllData();
-            clearStatus = ok ? "Level 3 data cleared." : "Could not clear the data.";
-            clearStatusUntil = Time.realtimeSinceStartup + 3f;
-            confirmClear = false;
-        }
-        if (Time.realtimeSinceStartup > confirmClearUntil) confirmClear = false;
-        if (Time.realtimeSinceStartup < clearStatusUntil) GUILayout.Label(clearStatus, smallCenter);
         GUILayout.EndArea();
     }
 
@@ -194,7 +175,7 @@ public class TrafficLightsHUD : MonoBehaviour
     {
         var st = gm.Settings;
         float rowH = 40f;
-        Rect r = new Rect(24f, 24f, 470f, rowH * 6 + 24f);
+        Rect r = new Rect(24f, 24f, 470f, rowH * 5 + 24f);
         Box(r, PanelCol);
         float x = r.x + 20f, y = r.y + 12f, lw = 190f, vw = r.width - 40f - lw;
 
@@ -211,7 +192,6 @@ public class TrafficLightsHUD : MonoBehaviour
         Row(x, ref y, lw, vw, rowH, "RED LIGHTS", "<color=" + redCol + ">" + gm.RedViolations + "</color>  <size=20>allowed " + st.maxRedViolations + "</size>");
         string colCol = gm.Collisions > 0 ? "#ffb347" : "#6dff8a";
         Row(x, ref y, lw, vw, rowH, "COLLISIONS", "<color=" + colCol + ">" + gm.Collisions + "</color>  <size=20>allowed " + st.maxCollisions + "</size>");
-        Row(x, ref y, lw, vw, rowH, "SIREN", gm.PatientOnBoard ? "<color=#7fd4ff>ON</color>  <size=20>red: max " + st.sirenMaxKmh.ToString("0") + " km/h</size>" : "off");
 
         if (gm.SiteStopProgress > 0f)
         {

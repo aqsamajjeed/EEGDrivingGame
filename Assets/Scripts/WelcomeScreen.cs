@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // Shared welcome screen used by all three level HUDs (drawn in the 1080-high virtual canvas).
-public static class WelcomeScreen
+public static partial class WelcomeScreen
 {
     // Set when a level button loads another scene, so that scene skips Welcome and opens its difficulty screen.
     public static bool OpenLevelOnLoad;

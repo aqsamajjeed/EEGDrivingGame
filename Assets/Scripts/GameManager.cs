@@ -143,6 +143,7 @@ public class GameManager : MonoBehaviour
 
     public void StartMission()
     {
+        if (!string.IsNullOrEmpty(Participant.Id)) participantId = Participant.Id; // typed in another level's menu
         Settings = PreviewSettings();
         float maxDist = level.RoadEndZ - startPos.z - 350f;
         if (Settings.checkpointDistance > maxDist) Settings.checkpointDistance = maxDist;

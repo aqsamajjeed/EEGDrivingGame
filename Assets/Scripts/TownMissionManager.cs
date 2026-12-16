@@ -145,6 +145,7 @@ public class TownMissionManager : MonoBehaviour
 
     public void StartMission()
     {
+        if (!string.IsNullOrEmpty(Participant.Id)) participantId = Participant.Id; // typed in another level's menu
         RouteSeed = seed != 0 ? seed : System.Environment.TickCount;
         rng = new System.Random(RouteSeed);
         BuildRoute();

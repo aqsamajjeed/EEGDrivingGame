@@ -203,27 +203,6 @@ public class TelemetryLogger : MonoBehaviour
           .Append(s.ToCsv());
         summaryWriter.WriteLine(sb.ToString());
     }
-
-    /// <summary>Deletes every saved telemetry session. Safe to call from the menu.</summary>
-    public bool ClearAllData()
-    {
-        CloseSession();
-        string root = Path.Combine(Application.persistentDataPath, "Telemetry");
-        try
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-            SessionFolder = "";
-            SessionId = "";
-            ParticipantId = "";
-            return true;
-        }
-        catch (Exception e)
-        {
-            UnityEngine.Debug.LogError("[Telemetry] Could not clear saved data: " + e.Message);
-            return false;
-        }
-    }
-
     void CloseSession()
     {
         if (eventsWriter != null) LogEvent("session_end", "", "");
